@@ -1491,19 +1491,24 @@ bool CSSSelectorParser::ConsumeName(CSSParserTokenStream& stream,
     // Chinese CSS type selector mapping: reuse the single source table
     // kZhTagTable (shared with the HTML tokenizer) to avoid drift.
     if (!name.Is8Bit() && !name.IsNull()) {
-      const UChar* d = name.Span16().data();
+      base::span<const UChar> d = name.Span16();
       const unsigned len = name.length();
+      auto equals = [&d]<size_t N>(const char16_t (&literal)[N]) {
+        return d.size() == N - 1 &&
+               std::ranges::equal(d, base::span(literal).first(N - 1));
+      };
       bool handled = false;
       // 动态特例（静态表无法表达）：
       // 标题1..标题6 → h1..h6
-      if (len == 3 && d[0] == 0x6807 && d[1] == 0x9898 && d[2] >= '1' && d[2] <= '6') {
+      if (d.size() == 3 && d[0] == u'标' && d[1] == u'题' && d[2] >= u'1' &&
+          d[2] <= u'6') {
         char buf[3] = {'h', static_cast<char>(d[2]), '\0'};
         name = AtomicString(buf);
         handled = true;
-      } else if (len == 3 && d[0] == 0x77e2 && d[1] == 0x91cf && d[2] == 0x56fe) {
+      } else if (equals(u"矢量图")) {
         name = AtomicString("SVG");  // 矢量图（SVG 元素区分大小写）
         handled = true;
-      } else if (len == 4 && d[0] == 0x6ce8 && d[1] == 0x97f3 && d[2] == 0x5907 && d[3] == 0x9009) {
+      } else if (equals(u"注音备选")) {
         name = AtomicString("rp");  // 注音备选（静态表为「注音备注」）
         handled = true;
       }
@@ -1512,7 +1517,9 @@ bool CSSSelectorParser::ConsumeName(CSSParserTokenStream& stream,
           if (e.zh_len != len) {
             continue;
           }
-          if (memcmp(d, e.zh, len * sizeof(UChar)) == 0) {
+          // SAFETY: `d` holds `len` UTF-16 code units, and each `e.zh` is a
+          // string literal of `e.zh_len == len` code units.
+          if (std::ranges::equal(d, UNSAFE_BUFFERS(base::span(e.zh, len)))) {
             name = AtomicString(e.en);
             break;
           }

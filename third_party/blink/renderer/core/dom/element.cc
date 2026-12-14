@@ -112,6 +112,8 @@
 #include "third_party/blink/renderer/core/css/style_containment_scope.h"
 #include "third_party/blink/renderer/core/css/style_engine.h"
 #include "third_party/blink/renderer/core/css/style_sheet_contents.h"
+#include "third_party/blink/renderer/core/html/parser/atomic_html_token.h"
+#include "third_party/blink/renderer/platform/wtf/text/ascii_ctype.h"
 #include "third_party/blink/renderer/core/css_value_keywords.h"
 #include "third_party/blink/renderer/core/display_lock/display_lock_context.h"
 #include "third_party/blink/renderer/core/display_lock/display_lock_document_state.h"
@@ -3672,7 +3674,8 @@ bool Element::toggleAttribute(const AtomicString& qualified_name,
   // 2. If the context object is in the HTML namespace and its node document is
   // an HTML document, then set qualifiedName to qualifiedName in ASCII
   // lowercase.
-  AtomicString lowercase_name = LowercaseIfNecessary(qualified_name);
+  AtomicString normalized_name = NormalizeChineseAttributeName(qualified_name);
+  AtomicString lowercase_name = LowercaseIfNecessary(normalized_name);
   AtomicStringTable::WeakResult hint(lowercase_name.Impl());
   // 3. Let attribute be the first attribute in the context object’s attribute
   // list whose qualified name is qualifiedName, and null otherwise.
@@ -3712,7 +3715,8 @@ bool Element::toggleAttribute(const AtomicString& qualified_name,
   // 2. If the context object is in the HTML namespace and its node document is
   // an HTML document, then set qualifiedName to qualifiedName in ASCII
   // lowercase.
-  AtomicString lowercase_name = LowercaseIfNecessary(qualified_name);
+  AtomicString normalized_name = NormalizeChineseAttributeName(qualified_name);
+  AtomicString lowercase_name = LowercaseIfNecessary(normalized_name);
   AtomicStringTable::WeakResult hint(lowercase_name.Impl());
   // 3. Let attribute be the first attribute in the context object’s attribute
   // list whose qualified name is qualifiedName, and null otherwise.
@@ -8503,10 +8507,11 @@ Attr* Element::getAttributeNode(const AtomicString& local_name) {
   if (!HasElementData()) {
     return nullptr;
   }
-  AtomicStringTable::WeakResult hint = WeakLowercaseIfNecessary(local_name);
-  SynchronizeAttributeHinted(local_name, hint);
+  AtomicString name = NormalizeChineseAttributeName(local_name);
+  AtomicStringTable::WeakResult hint = WeakLowercaseIfNecessary(name);
+  SynchronizeAttributeHinted(name, hint);
   const Attribute* attribute =
-      GetElementData()->Attributes().FindHinted(local_name, hint);
+      GetElementData()->Attributes().FindHinted(name, hint);
   if (!attribute) {
     return nullptr;
   }
@@ -8531,9 +8536,10 @@ bool Element::hasAttribute(const AtomicString& local_name) const {
   if (!HasElementData()) {
     return false;
   }
-  AtomicStringTable::WeakResult hint = WeakLowercaseIfNecessary(local_name);
-  SynchronizeAttributeHinted(local_name, hint);
-  return GetElementData()->Attributes().FindHinted(local_name, hint);
+  AtomicString name = NormalizeChineseAttributeName(local_name);
+  AtomicStringTable::WeakResult hint = WeakLowercaseIfNecessary(name);
+  SynchronizeAttributeHinted(name, hint);
+  return GetElementData()->Attributes().FindHinted(name, hint);
 }
 
 bool Element::hasAttributeNS(const AtomicString& namespace_uri,
@@ -13859,6 +13865,22 @@ void Element::SynchronizeAttributeHinted(
     // svg_attributes_are_dirty_ remains true.
     To<SVGElement>(this)->SynchronizeSVGAttribute(QualifiedName(local_name));
   }
+}
+
+AtomicString NormalizeChineseAttributeName(const AtomicString& name) {
+  if (name.IsNull() || name.Is8Bit()) {
+    return name;
+  }
+  // 16 位字符串也可能全是 ASCII（文档里出现过其它非拉丁字符时），先做 ASCII
+  // 短路，避免每次属性访问都去扫中文属性名表。
+  if (std::ranges::all_of(name.Span16(), [](UChar c) { return IsAscii(c); })) {
+    return name;
+  }
+  if (const char* mapped =
+          ConvertChineseAttributeName(name.Span16().data(), name.length())) {
+    return AtomicString(mapped);
+  }
+  return name;
 }
 
 const AtomicString& Element::GetAttributeHinted(

@@ -52,6 +52,7 @@
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/text/segmented_string.h"
+#include "third_party/blink/renderer/platform/wtf/text/ascii_ctype.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string_encoding.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_uchar.h"
 
@@ -1411,13 +1412,8 @@ class HTMLFastPathParser {
     if (!value.empty() && !value.Is8Bit()) {
       const auto* val_data = value.Span16().data();
       unsigned val_len = value.length();
-      bool val_has_non_ascii = false;
-      for (unsigned i = 0; i < val_len; i++) {
-        if (val_data[i] >= 0x80) {
-          val_has_non_ascii = true;
-          break;
-        }
-      }
+      const bool val_has_non_ascii = !std::ranges::all_of(
+          value.Span16(), [](UChar c) { return IsAscii(c); });
       if (val_has_non_ascii) {
         const char* mapped_val = ConvertChineseAttributeValue(val_data, val_len);
         if (mapped_val) {
@@ -1443,13 +1439,8 @@ class HTMLFastPathParser {
     // applies when the input is 16-bit (UChar), which is when Chinese
     // characters can appear.
     if constexpr (std::is_same_v<Char, UChar>) {
-      bool name_has_non_ascii = false;
-      for (UChar c : name_span) {
-        if (c >= 0x80) {
-          name_has_non_ascii = true;
-          break;
-        }
-      }
+      const bool name_has_non_ascii = !std::ranges::all_of(
+          name_span, [](UChar c) { return IsAscii(c); });
       if (name_has_non_ascii) {
         AtomicString attr_name = AtomicString(name_span);
         const char* mapped_name = ConvertChineseAttributeName(

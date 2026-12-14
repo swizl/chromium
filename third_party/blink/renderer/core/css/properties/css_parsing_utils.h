@@ -9,6 +9,7 @@
 #include <optional>
 
 #include "base/compiler_specific.h"
+#include "base/containers/span.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/css/css_anchor_query_enums.h"
 #include "third_party/blink/renderer/core/css/css_counter_value.h"
@@ -1068,11 +1069,13 @@ inline bool AtUtf16Ident(const CSSParserToken& token,
     return false;
   }
   StringView value = token.Value();
-  if (value.length() != N - 1) {
+  if (value.length() != N - 1 || value.Is8Bit()) {
     return false;
   }
-  for (unsigned i = 0; i < N - 1; ++i) {
-    if (value[i] != static_cast<UChar>(literal[i])) {
+  base::span<const UChar> chars = value.Span16();
+  base::span<const char16_t> expected = base::span(literal).first(N - 1);
+  for (size_t i = 0; i < expected.size(); ++i) {
+    if (chars[i] != expected[i]) {
       return false;
     }
   }

@@ -60,11 +60,11 @@ constexpr inline bool IsAsciiAlpha(CharType c) {
 }
 
 // Returns true if the character is a CJK Unified Ideograph (a Chinese
-// character), or the ideographic zero (U+3007). This is used to recognize
+// character), or the ideographic zero (〇). This is used to recognize
 // Chinese tag names in the HTML tokenizer.
 template <typename CharType>
 constexpr inline bool IsHanzi(CharType c) {
-  return (c >= 0x4e00 && c <= 0x9fa5) || c == 0x3007;
+  return (c >= 0x4e00 && c <= 0x9fa5) || c == u'〇';
 }
 
 template <typename CharType>

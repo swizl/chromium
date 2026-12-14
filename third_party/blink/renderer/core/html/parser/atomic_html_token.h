@@ -32,6 +32,8 @@
 #include <optional>
 
 #include "base/check_op.h"
+#include "base/compiler_specific.h"
+#include "base/containers/span.h"
 #include "base/notreached.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/dom/attribute.h"
@@ -41,6 +43,7 @@
 #include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/platform/wtf/allocator/allocator.h"
 #include "third_party/blink/renderer/platform/wtf/hash_set.h"
+#include "third_party/blink/renderer/platform/wtf/text/ascii_ctype.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string_hash.h"
 #include "third_party/blink/renderer/platform/wtf/text/character_visitor.h"
@@ -452,17 +455,19 @@ constexpr ZhAttrEntry kZhAttrNameTable[] = {
 };
 
 // 表驱动查找：data（UTF-16 码元）与条目 UTF-16 字面量内容相等 → 返回英文；否则 nullptr。
-inline const char* LookupZhAttr(const ZhAttrEntry* table, size_t table_size,
+inline const char* LookupZhAttr(base::span<const ZhAttrEntry> table,
                                 const UChar* data, unsigned length) {
   if (length == 0) {
     return nullptr;
   }
-  for (size_t i = 0; i < table_size; ++i) {
-    const ZhAttrEntry& entry = table[i];
+  for (const ZhAttrEntry& entry : table) {
     if (entry.zh_len != length) {
       continue;
     }
-    if (memcmp(data, entry.zh, length * sizeof(UChar)) == 0) {
+    // SAFETY: `data` holds `length` UTF-16 code units, and each `entry.zh`
+    // is a string literal of `entry.zh_len == length` code units.
+    if (std::ranges::equal(UNSAFE_BUFFERS(base::span(data, length)),
+                           UNSAFE_BUFFERS(base::span(entry.zh, length)))) {
       return entry.en;
     }
   }
@@ -473,18 +478,14 @@ inline const char* LookupZhAttr(const ZhAttrEntry* table, size_t table_size,
 // Convert Chinese attribute value to English equivalent.
 // Returns nullptr if not a Chinese value. Empty string means boolean attribute.
 inline const char* ConvertChineseAttributeValue(const UChar* data, unsigned length) {
-  return LookupZhAttr(kZhAttrValueTable,
-                      sizeof(kZhAttrValueTable) / sizeof(kZhAttrValueTable[0]),
-                      data, length);
+  return LookupZhAttr(kZhAttrValueTable, data, length);
 }
 
 // Convert Chinese attribute name to English equivalent.
 // Returns empty string if not a Chinese attribute name.
 // Input is the raw UChar buffer from the HTML token.
 inline const char* ConvertChineseAttributeName(const UChar* data, unsigned length) {
-  return LookupZhAttr(kZhAttrNameTable,
-                      sizeof(kZhAttrNameTable) / sizeof(kZhAttrNameTable[0]),
-                      data, length);
+  return LookupZhAttr(kZhAttrNameTable, data, length);
 }
 
 template <bool DedupWithHash>
@@ -507,18 +508,13 @@ void AtomicHTMLToken::InitializeAttributes(
     if (attribute.NameIsEmpty())
       continue;
 
-    // Convert Chinese attribute names to English before lookup. This only
-    // applies to names containing non-ASCII characters, which is when
-    // Chinese characters can appear.
+    // Convert Chinese attribute names to English before lookup. Chinese
+    // characters are outside ASCII, so only non-ASCII names can need the
+    // conversion.
     const UChar* name_data = attribute.NameBuffer().data();
     unsigned name_len = attribute.NameBuffer().size();
-    bool name_has_non_ascii = false;
-    for (unsigned i = 0; i < name_len; i++) {
-      if (name_data[i] >= 0x80) {
-        name_has_non_ascii = true;
-        break;
-      }
-    }
+    const bool name_has_non_ascii = !std::ranges::all_of(
+        attribute.NameBuffer(), [](UChar c) { return IsAscii(c); });
     AtomicString attr_name;
     QualifiedName name = g_null_name;
     if (name_has_non_ascii) {
@@ -568,13 +564,8 @@ void AtomicHTMLToken::InitializeAttributes(
     if (!value.empty() && !value.Is8Bit()) {
       const auto* val_data = value.Span16().data();
       unsigned val_len = value.length();
-      bool val_has_non_ascii = false;
-      for (unsigned i = 0; i < val_len; i++) {
-        if (val_data[i] >= 0x80) {
-          val_has_non_ascii = true;
-          break;
-        }
-      }
+      const bool val_has_non_ascii = !std::ranges::all_of(
+          value.Span16(), [](UChar c) { return IsAscii(c); });
       if (val_has_non_ascii) {
         const char* mapped_val = ConvertChineseAttributeValue(val_data, val_len);
         if (mapped_val) {

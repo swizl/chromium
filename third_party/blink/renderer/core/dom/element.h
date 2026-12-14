@@ -317,6 +317,10 @@ struct GetAnimationsOptionsResolved {
 typedef HashMap<AtomicString, std::pair<SpecificTrustedType, AtomicString>>
     AttrNameToTrustedType;
 
+// Resolves a Chinese attribute name (e.g. u"类型") to its English equivalent
+// ("type"). Returns `name` unchanged for ASCII input or unknown names.
+CORE_EXPORT AtomicString NormalizeChineseAttributeName(const AtomicString& name);
+
 class CORE_EXPORT Element : public ContainerNode {
   DEFINE_WRAPPERTYPEINFO();
 
@@ -496,7 +500,8 @@ class CORE_EXPORT Element : public ContainerNode {
   bool HasAttributeIgnoringNamespace(const AtomicString& local_name) const;
 
   const AtomicString& getAttribute(const AtomicString& local_name) const {
-    return GetAttributeHinted(local_name, WeakLowercaseIfNecessary(local_name));
+    AtomicString name = NormalizeChineseAttributeName(local_name);
+    return GetAttributeHinted(name, WeakLowercaseIfNecessary(name));
   }
 
   const AtomicString& getAttributeNS(const AtomicString& namespace_uri,
@@ -505,6 +510,7 @@ class CORE_EXPORT Element : public ContainerNode {
   void setAttribute(AtomicString name,
                     AtomicString value,
                     ExceptionState& exception_state = ASSERT_NO_EXCEPTION) {
+    name = NormalizeChineseAttributeName(name);
     AtomicStringTable::WeakResult weak_lowercase_name =
         WeakLowercaseIfNecessary(name);
     SetAttributeHinted(std::move(name), weak_lowercase_name, std::move(value),
@@ -515,6 +521,7 @@ class CORE_EXPORT Element : public ContainerNode {
   void setAttribute(AtomicString name,
                     const V8TrustedType* trusted_string,
                     ExceptionState& exception_state) {
+    name = NormalizeChineseAttributeName(name);
     AtomicStringTable::WeakResult weak_lowercase_name =
         WeakLowercaseIfNecessary(name);
     SetAttributeHinted(std::move(name), weak_lowercase_name, trusted_string,
@@ -699,7 +706,9 @@ class CORE_EXPORT Element : public ContainerNode {
   void DidMoveToNewDocument(Document&) override;
 
   void removeAttribute(const AtomicString& name) {
-    RemoveAttributeHinted(name, WeakLowercaseIfNecessary(name));
+    AtomicString normalized_name = NormalizeChineseAttributeName(name);
+    RemoveAttributeHinted(normalized_name,
+                          WeakLowercaseIfNecessary(normalized_name));
   }
   void removeAttributeNS(const AtomicString& namespace_uri,
                          const AtomicString& local_name);

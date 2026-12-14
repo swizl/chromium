@@ -4,6 +4,7 @@
 
 #include "third_party/blink/renderer/core/css/parser/css_property_parser.h"
 
+#include <algorithm>
 #include <cstring>
 
 #include "base/compiler_specific.h"
@@ -267,10 +268,9 @@ static inline bool IsExposedInMode(const ExecutionContext* execution_context,
 // Returns the number of bytes written (excluding the null terminator), or 0
 // if the string contains a null character.
 static inline unsigned EncodeLowercaseUTF8(base::span<const UChar> src,
-                                           char* dst) {
+                                           base::span<char> dst) {
   unsigned pos = 0;
-  for (unsigned i = 0; i < src.size(); ++i) {
-    UChar c = UNSAFE_BUFFERS(src[i]);
+  for (UChar c : src) {
     if (c == 0) {
       return 0;  // null character
     }
@@ -293,17 +293,29 @@ static inline unsigned EncodeLowercaseUTF8(base::span<const UChar> src,
 // encoding of the character. ASCII letters are lowercased by setting the
 // 0x20 bit; bytes >= 0x80 (e.g. Chinese UTF-8) are passed through unchanged.
 static inline unsigned EncodeLowercaseUTF8(base::span<const LChar> src,
-                                           char* dst) {
-  for (unsigned i = 0; i < src.size(); ++i) {
-    unsigned char c = UNSAFE_BUFFERS(src[i]);
+                                           base::span<char> dst) {
+  unsigned i = 0;
+  for (unsigned char c : src) {
     if (c < 0x80) {
       dst[i] = static_cast<char>(c | ((c & 0x40) >> 1));
     } else {
       dst[i] = static_cast<char>(c);
     }
+    ++i;
   }
-  dst[src.size()] = '\0';
+  dst[i] = '\0';
   return static_cast<unsigned>(src.size());
+}
+
+// Compares UTF-8 bytes with a Chinese string literal. Comparing `char` and
+// `char8_t` directly is wrong on platforms where `char` is signed (e.g.
+// Windows): bytes >= 0x80 would be negative on one side and positive on the
+// other, so they would never compare equal.
+static bool Utf8EqualsChineseLiteral(base::span<const char> bytes,
+                                     base::span<const char8_t> literal) {
+  return std::ranges::equal(bytes, literal, [](char a, char8_t b) {
+    return static_cast<unsigned char>(a) == static_cast<unsigned char>(b);
+  });
 }
 
 
@@ -1044,7 +1056,10 @@ static CSSPropertyID ChineseCSSPropertyID(
   if (utf8_len >= 6 && static_cast<unsigned char>(buffer[0]) >= 0xE4) {
     for (const auto& e : kZhCssPropertyTable) {
       if (e.zh_len != utf8_len) continue;
-      if (!memcmp(buffer, e.zh, e.zh_len)) {
+      // SAFETY: `buffer` holds `utf8_len` bytes and `e.zh` holds `e.zh_len`
+      // bytes, which are equal at this point.
+      if (Utf8EqualsChineseLiteral(UNSAFE_BUFFERS(base::span(buffer, utf8_len)),
+                                   UNSAFE_BUFFERS(base::span(e.zh, e.zh_len)))) {
         return ExposedProperty(e.id, execution_context, mode);
       }
     }
@@ -1070,9 +1085,9 @@ static CSSPropertyID UnresolvedCSSPropertyID(
   }
 
   // Chinese CSS property names are resolved first, because the ASCII-only
-  // QuasiLowercaseIntoBuffer() below rejects code units >= 0x80.
+  // lookup below rejects code units >= 0x80.
   char buffer[kMaxCSSPropertyNameLength * 3 + 1];
-  unsigned utf8_len = EncodeLowercaseUTF8(property_name, buffer);
+  unsigned utf8_len = EncodeLowercaseUTF8(property_name, base::span(buffer));
   if (!utf8_len) {
     return CSSPropertyID::kInvalid;  // Contains a null character.
   }
@@ -1468,7 +1483,10 @@ static CSSValueID ChineseCSSValueKeywordID(const char* buffer,
   if (utf8_len >= 3 && static_cast<unsigned char>(buffer[0]) >= 0xE4) {
     for (const auto& e : kZhCssValueTable) {
       if (e.zh_len != utf8_len) continue;
-      if (!memcmp(buffer, e.zh, e.zh_len)) {
+      // SAFETY: `buffer` holds `utf8_len` bytes and `e.zh` holds `e.zh_len`
+      // bytes, which are equal at this point.
+      if (Utf8EqualsChineseLiteral(UNSAFE_BUFFERS(base::span(buffer, utf8_len)),
+                                   UNSAFE_BUFFERS(base::span(e.zh, e.zh_len)))) {
         return e.id;
       }
     }
@@ -1480,9 +1498,9 @@ static CSSValueID CssValueKeywordID(
     base::span<const CharacterType> value_keyword) {
   unsigned length = static_cast<unsigned>(value_keyword.size());
   // Chinese CSS value keywords are resolved first, because the ASCII-only
-  // QuasiLowercaseIntoBuffer() below rejects code units >= 0x80.
+  // lookup below rejects code units >= 0x80.
   char buffer[kMaxCSSValueKeywordLength * 3 + 1];
-  unsigned utf8_len = EncodeLowercaseUTF8(value_keyword, buffer);
+  unsigned utf8_len = EncodeLowercaseUTF8(value_keyword, base::span(buffer));
   if (!utf8_len) {
     return CSSValueID::kInvalid;  // Contains a null character.
   }

@@ -104,7 +104,6 @@
     { name: "路径", enName: "path" },
     { name: "文本", enName: "text" },
     { name: "图像", enName: "image" },
-    "图片",
     { name: "组", enName: "g" },
     { name: "定义", enName: "defs" },
     { name: "标题", enName: "title" },

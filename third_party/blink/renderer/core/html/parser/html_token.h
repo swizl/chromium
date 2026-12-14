@@ -26,11 +26,15 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_CORE_HTML_PARSER_HTML_TOKEN_H_
 #define THIRD_PARTY_BLINK_RENDERER_CORE_HTML_PARSER_HTML_TOKEN_H_
 
+#include <algorithm>
 #include <cstring>
 #include <memory>
+#include <string_view>
 #include <utility>
 
 #include "base/check_op.h"
+#include "base/compiler_specific.h"
+#include "base/containers/span.h"
 #include "base/dcheck_is_on.h"
 #include "base/memory/raw_ptr.h"
 #include "third_party/blink/renderer/core/dom/attribute.h"
@@ -419,10 +423,13 @@ class HTMLToken {
       if (e.zh_len != len) {
         continue;
       }
-      if (memcmp(d, e.zh, len * sizeof(UChar)) == 0) {
+      // SAFETY: `d` holds `len` UTF-16 code units, and each `e.zh` is a
+      // string literal of `e.zh_len == len` code units.
+      if (std::ranges::equal(UNSAFE_BUFFERS(base::span(d, len)),
+                             UNSAFE_BUFFERS(base::span(e.zh, len)))) {
         data_.clear();
-        for (const char* p = e.en; *p; ++p) {
-          data_.AddChar(*p);
+        for (char c : std::string_view(e.en)) {
+          data_.AddChar(static_cast<UChar>(c));
         }
         return;
       }

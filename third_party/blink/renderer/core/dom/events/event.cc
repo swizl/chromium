@@ -22,6 +22,9 @@
 
 #include "third_party/blink/renderer/core/dom/events/event.h"
 
+#include <algorithm>
+
+#include "base/containers/span.h"
 #include "third_party/blink/renderer/core/dom/css_pseudo_element.h"
 #include "third_party/blink/renderer/core/dom/events/event_dispatcher.h"
 #include "third_party/blink/renderer/core/dom/events/event_path.h"
@@ -75,46 +78,57 @@ Event::Event(const AtomicString& event_type,
             composed_mode,
             base::TimeTicks::Now()) {}
 
+namespace {
+
+// 判断事件类型名是否等于给定的 UTF-16 中文字面量。
+template <size_t N>
+bool ZhEventTypeEquals(const AtomicString& name, const char16_t (&literal)[N]) {
+  return name.length() == N - 1 && !name.Is8Bit() &&
+         std::ranges::equal(name.Span16(), base::span(literal).first(N - 1));
+}
+
+}  // namespace
+
 AtomicString NormalizeEventType(const AtomicString& event_type) {
   // 纯 ASCII（英文/空/null）类型名直接返回，避免每次构造都做映射开销。
   if (event_type.IsNull() || event_type.Is8Bit())
     return event_type;
   // 中文事件类型 → 标准英文类型名。
-  if (event_type == AtomicString::FromUtf8(std::string_view("点击")))
+  if (ZhEventTypeEquals(event_type, u"点击"))
     return event_type_names::kClick;
-  if (event_type == AtomicString::FromUtf8(std::string_view("双击")))
+  if (ZhEventTypeEquals(event_type, u"双击"))
     return event_type_names::kDblclick;
-  if (event_type == AtomicString::FromUtf8(std::string_view("鼠标移动")))
+  if (ZhEventTypeEquals(event_type, u"鼠标移动"))
     return event_type_names::kMousemove;
-  if (event_type == AtomicString::FromUtf8(std::string_view("鼠标按下")))
+  if (ZhEventTypeEquals(event_type, u"鼠标按下"))
     return event_type_names::kMousedown;
-  if (event_type == AtomicString::FromUtf8(std::string_view("鼠标抬起")))
+  if (ZhEventTypeEquals(event_type, u"鼠标抬起"))
     return event_type_names::kMouseup;
-  if (event_type == AtomicString::FromUtf8(std::string_view("鼠标进入")))
+  if (ZhEventTypeEquals(event_type, u"鼠标进入"))
     return event_type_names::kMouseenter;
-  if (event_type == AtomicString::FromUtf8(std::string_view("鼠标离开")))
+  if (ZhEventTypeEquals(event_type, u"鼠标离开"))
     return event_type_names::kMouseleave;
-  if (event_type == AtomicString::FromUtf8(std::string_view("右击")))
+  if (ZhEventTypeEquals(event_type, u"右击"))
     return event_type_names::kContextmenu;
-  if (event_type == AtomicString::FromUtf8(std::string_view("加载")))
+  if (ZhEventTypeEquals(event_type, u"加载"))
     return event_type_names::kLoad;
-  if (event_type == AtomicString::FromUtf8(std::string_view("聚焦")))
+  if (ZhEventTypeEquals(event_type, u"聚焦"))
     return event_type_names::kFocus;
-  if (event_type == AtomicString::FromUtf8(std::string_view("失焦")))
+  if (ZhEventTypeEquals(event_type, u"失焦"))
     return event_type_names::kBlur;
-  if (event_type == AtomicString::FromUtf8(std::string_view("变化")))
+  if (ZhEventTypeEquals(event_type, u"变化"))
     return event_type_names::kChange;
-  if (event_type == AtomicString::FromUtf8(std::string_view("输入")))
+  if (ZhEventTypeEquals(event_type, u"输入"))
     return event_type_names::kInput;
-  if (event_type == AtomicString::FromUtf8(std::string_view("提交")))
+  if (ZhEventTypeEquals(event_type, u"提交"))
     return event_type_names::kSubmit;
-  if (event_type == AtomicString::FromUtf8(std::string_view("滚动")))
+  if (ZhEventTypeEquals(event_type, u"滚动"))
     return event_type_names::kScroll;
-  if (event_type == AtomicString::FromUtf8(std::string_view("调整大小")))
+  if (ZhEventTypeEquals(event_type, u"调整大小"))
     return event_type_names::kResize;
-  if (event_type == AtomicString::FromUtf8(std::string_view("按键按下")))
+  if (ZhEventTypeEquals(event_type, u"按键按下"))
     return event_type_names::kKeydown;
-  if (event_type == AtomicString::FromUtf8(std::string_view("按键抬起")))
+  if (ZhEventTypeEquals(event_type, u"按键抬起"))
     return event_type_names::kKeyup;
   return event_type;
 }
@@ -124,7 +138,7 @@ Event::Event(const AtomicString& event_type,
              Cancelable cancelable,
              ComposedMode composed_mode,
              base::TimeTicks platform_time_stamp)
-    : type_(event_type),
+    : type_(NormalizeEventType(event_type)),
       bubbles_(bubbles == Bubbles::kYes),
       cancelable_(cancelable == Cancelable::kYes),
       composed_(composed_mode == ComposedMode::kComposed),

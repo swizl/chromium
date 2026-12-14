@@ -6,6 +6,7 @@
 
 #include <string_view>
 
+#include "base/strings/string_util.h"
 #include "third_party/blink/renderer/platform/bindings/dom_wrapper_world.h"
 #include "third_party/blink/renderer/platform/bindings/v8_binding.h"
 #include "third_party/blink/renderer/platform/bindings/v8_private_property.h"
@@ -25,16 +26,15 @@ namespace {
 // AtomicString::FromUTF8 and convert to a two-byte (UTF-16) V8 string.
 v8::Local<v8::String> PropertyNameToString(v8::Isolate* isolate,
                                            const char* name) {
-  for (const char* p = name; *p; ++p) {
-    if (static_cast<unsigned char>(*p) >= 0x80) {
-      AtomicString atomic_name = AtomicString::FromUtf8(std::string_view(name));
-      return v8::String::NewFromTwoByte(
-                 isolate,
-                 reinterpret_cast<const uint16_t*>(atomic_name.Span16().data()),
-                 v8::NewStringType::kInternalized,
-                 static_cast<int>(atomic_name.length()))
-          .ToLocalChecked();
-    }
+  std::string_view name_view(name);
+  if (!base::IsStringASCII(name_view)) {
+    AtomicString atomic_name = AtomicString::FromUtf8(name_view);
+    return v8::String::NewFromTwoByte(
+               isolate,
+               reinterpret_cast<const uint16_t*>(atomic_name.Span16().data()),
+               v8::NewStringType::kInternalized,
+               static_cast<int>(atomic_name.length()))
+        .ToLocalChecked();
   }
   return V8AtomicString(isolate, StringView(name));
 }
