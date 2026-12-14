@@ -13,7 +13,9 @@
 #include "third_party/blink/renderer/bindings/core/v8/v8_union_observer_observercallback.h"
 #include "third_party/blink/renderer/core/dom/abort_controller.h"
 #include "third_party/blink/renderer/core/dom/events/add_event_listener_options_resolved.h"
+#include "third_party/blink/renderer/core/dom/events/event.h"
 #include "third_party/blink/renderer/core/dom/observable.h"
+#include "third_party/blink/renderer/core/event_type_names.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/script/classic_script.h"
 #include "third_party/blink/renderer/core/testing/core_unit_test_helper.h"
@@ -209,6 +211,15 @@ TEST_F(EventTargetTest, UseCountOnMove) {
   )HTML")
       ->RunScript(GetDocument().domWindow());
   EXPECT_TRUE(GetDocument().IsUseCounted(WebFeature::kMoveEvent));
+}
+
+// 中文事件类型在构造时归一化为标准英文类型名，event.type 返回英文。
+TEST(EventTypeNormalizationTest, ChineseEventTypeNormalized) {
+  EXPECT_EQ(event_type_names::kClick,
+            NormalizeEventType(AtomicString::FromUtf8("点击")));
+  Event event(AtomicString::FromUtf8("点击"), Event::Bubbles::kNo,
+              Event::Cancelable::kNo);
+  EXPECT_EQ(AtomicString("click"), event.type());
 }
 
 }  // namespace blink

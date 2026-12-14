@@ -55,6 +55,19 @@ TEST(HTMLTokenizerTest, ProcessingInstruction) {
   EXPECT_EQ("data", String(token->Data().AsString()));
 }
 
+// 中文标签名在分词阶段转换为标准英文标签名（供文档树构建/CSS 选择器使用）。
+TEST(HTMLTokenizerTest, ChineseTagNameConverted) {
+  test::TaskEnvironment task_environment;
+  HTMLParserOptions options;
+  std::unique_ptr<HTMLTokenizer> tokenizer =
+      std::make_unique<HTMLTokenizer>(options);
+  SegmentedString input(String::FromUTF8("<矩形 width=10>"));
+  HTMLToken* token = tokenizer->NextToken(input);
+  ASSERT_TRUE(token);
+  ASSERT_EQ(HTMLToken::kStartTag, token->GetType());
+  EXPECT_EQ("rect", token->EnsureConvertedName().AsString());
+}
+
 // Regression test for crbug.com/40727112: an incomplete markup declaration at
 // end of input becomes a bogus comment instead of being dropped.
 TEST(HTMLTokenizerTest, IncompleteDoctypeAtEndOfInput) {
