@@ -178,7 +178,7 @@ blink_modules_sources("webaudio") {
     "wave_shaper_node.h",
   ]
 
-  if (is_win) {
+  if (is_win && !is_mingw) {  # mingw patch 2026-11-21: MSVC /wd flag crashes clang GNU.
     # Result of 32-bit shift implicitly converted to 64 bits.
     cflags = [ "/wd4334" ]
   }

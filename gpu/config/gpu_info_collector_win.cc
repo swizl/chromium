@@ -5,7 +5,9 @@
 #include "gpu/config/gpu_info_collector.h"
 
 // C system before C++ system.
+#if !defined(__MINGW32__)
 #include <DirectML.h>
+#endif
 #include <d3d11.h>
 #include <d3d11_3.h>
 #include <dxgi.h>
@@ -33,7 +35,9 @@
 #include "build/branding_buildflags.h"
 #include "gpu/config/gpu_util.h"
 #include "third_party/microsoft_dxheaders/src/include/directx/d3d12.h"
+#if !defined(__MINGW32__)
 #include "third_party/microsoft_dxheaders/src/include/directx/dxcore.h"
+#endif
 #include "third_party/re2/src/re2/re2.h"
 #include "ui/gl/direct_composition_support.h"
 #include "ui/gl/gl_angle_util_win.h"
@@ -198,6 +202,7 @@ std::string DriverVersionToString(LARGE_INTEGER driver_version) {
 }
 
 void CollectNPUInformation(GPUInfo* gpu_info) {
+#if !defined(__MINGW32__)
   // Enumerate all dxcore adapters to retrieve the NPUs.
   base::ScopedNativeLibrary dxcore_library(
       base::LoadSystemLibrary(L"DXCore.dll"));
@@ -328,6 +333,7 @@ void CollectNPUInformation(GPUInfo* gpu_info) {
       gpu_info->npus.push_back(device);
     }
   }
+#endif  // !defined(__MINGW32__)
 }
 
 bool CollectDriverInfoD3D(GPUInfo* gpu_info) {
@@ -517,6 +523,7 @@ void GetGpuSupportedDirectXVersion(uint32_t& d3d12_feature_level,
         }
       }
       // DirectML is supported starting on D3D12.
+#if !defined(__MINGW32__)
       base::ScopedNativeLibrary dml_library(
           base::ScopedNativeLibrary(base::LoadSystemLibrary(L"directml.dll")));
       if (!dml_library.is_valid()) {
@@ -555,6 +562,7 @@ void GetGpuSupportedDirectXVersion(uint32_t& d3d12_feature_level,
         directml_feature_level =
             feature_levels_supported.MaxSupportedFeatureLevel;
       }
+#endif  // !defined(__MINGW32__)
     }
   }
 }

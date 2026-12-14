@@ -8,6 +8,24 @@
 
 #include <mstcpip.h>
 
+#if defined(__MINGW32__)
+// Windows SDK 10.0.22621+ added IP_RECVECN/IPV6_RECVECN (value 50) as
+// aliases for the classic IP_ECN/IPV6_ECN socket options used by
+// SetRecvTos(). The mingw-w64 headers still use the classic names.
+#ifndef IP_RECVECN
+#define IP_RECVECN IP_ECN
+#endif
+#ifndef IPV6_RECVECN
+#define IPV6_RECVECN IPV6_ECN
+#endif
+// SO_RANDOMIZE_PORT is a Windows SDK socket option (winsock2.h, value
+// 0x3001) used for TCP/UDP source port randomization. It is missing
+// from the mingw-w64 winsock headers.
+#ifndef SO_RANDOMIZE_PORT
+#define SO_RANDOMIZE_PORT 0x3001
+#endif
+#endif
+
 #include <memory>
 #include <type_traits>
 

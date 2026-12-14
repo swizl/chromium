@@ -132,6 +132,12 @@ CrossCallParamsEx* CrossCallParamsEx::CreateFromBuffer(void* buffer_base,
 
   // Touching the untrusted buffer is done under a SEH try block. This
   // will catch memory access violations so we don't crash.
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
   __try {
     CrossCallParams* call_params =
         reinterpret_cast<CrossCallParams*>(buffer_base);
@@ -181,6 +187,10 @@ CrossCallParamsEx* CrossCallParamsEx::CreateFromBuffer(void* buffer_base,
     delete[] backing_mem;
     return nullptr;
   }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
 
   // Here and below we're making use of uintptr_t to have well-defined integer
   // overflow when doing pointer arithmetic.

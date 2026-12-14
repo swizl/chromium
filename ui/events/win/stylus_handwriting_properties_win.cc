@@ -4,7 +4,9 @@
 
 #include "ui/events/win/stylus_handwriting_properties_win.h"
 
+#if !defined(__MINGW32__)
 #include <ShellHandwriting.h>
+#endif
 
 #include <type_traits>
 

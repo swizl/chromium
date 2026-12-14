@@ -35,7 +35,7 @@ crashpad_executable("dump_minidump_annotations") {
     "../util",
   ]
 
-  if (crashpad_is_win) {
+  if (crashpad_is_win && !is_mingw) {
     cflags = [ "/wd4201" ]  # nonstandard extension used : nameless struct/union
   }
 }
@@ -105,7 +105,7 @@ if (!crashpad_is_fuchsia && !crashpad_is_ios) {
       ]
     }
 
-    if (crashpad_is_win) {
+    if (crashpad_is_win && !is_mingw) {
       cflags =
           [ "/wd4201" ]  # nonstandard extension used : nameless struct/union
     }

@@ -44,6 +44,12 @@ NTSTATUS WrapQueryObject(HANDLE handle,
     return STATUS_INVALID_PARAMETER;
   NtQueryObjectFunction NtQueryObject = sandbox::GetNtExports()->QueryObject;
   ULONG size = static_cast<ULONG>(buffer.size());
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
   __try {
     return NtQueryObject(handle, info_class, buffer.data(), size, reqd);
   } __except (GetExceptionCode() == STATUS_INVALID_HANDLE
@@ -51,6 +57,10 @@ NTSTATUS WrapQueryObject(HANDLE handle,
                   : EXCEPTION_CONTINUE_SEARCH) {
     return STATUS_INVALID_PARAMETER;
   }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
 }
 
 // `hint` is used for the initial call to NtQueryObject. Note that some data
@@ -102,9 +112,16 @@ std::optional<std::wstring> GetPathFromHandle(HANDLE handle) {
     return std::nullopt;
   OBJECT_NAME_INFORMATION* name =
       UNSAFE_TODO(reinterpret_cast<OBJECT_NAME_INFORMATION*>(buffer->data()));
+#if defined(__MINGW32__)
+  // mingw patch: mingw-w64's winternl.h names this field Name.
+  return std::wstring(
+      name->Name.Buffer,
+      name->Name.Length / sizeof(name->Name.Buffer[0]));
+#else
   return std::wstring(
       name->ObjectName.Buffer,
       name->ObjectName.Length / sizeof(name->ObjectName.Buffer[0]));
+#endif  // defined(__MINGW32__)
 }
 
 std::optional<std::wstring> GetTypeNameFromHandle(HANDLE handle) {
@@ -115,8 +132,14 @@ std::optional<std::wstring> GetTypeNameFromHandle(HANDLE handle) {
     return std::nullopt;
   OBJECT_TYPE_INFORMATION* name =
       UNSAFE_TODO(reinterpret_cast<OBJECT_TYPE_INFORMATION*>(buffer->data()));
+#if defined(__MINGW32__)
+  // mingw patch: mingw-w64's winternl.h names this field TypeName.
+  return std::wstring(name->TypeName.Buffer,
+                      name->TypeName.Length / sizeof(name->TypeName.Buffer[0]));
+#else
   return std::wstring(name->Name.Buffer,
                       name->Name.Length / sizeof(name->Name.Buffer[0]));
+#endif  // defined(__MINGW32__)
 }
 
 bool CopyToChildMemory(HANDLE child,

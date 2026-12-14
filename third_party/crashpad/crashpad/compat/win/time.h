@@ -16,15 +16,25 @@
 #define CRASHPAD_COMPAT_WIN_TIME_H_
 
 // This is intended to be roughly equivalent to #include_next.
+#if defined(__MINGW32__)
+// MINGW_FIX: mingw-w64 has no ucrt/ directory; include_next resolves to the
+// real <time.h> past this compat header (GCC/Clang extension, fine for mingw).
+#include_next <time.h>
+#else
 #include <../ucrt/time.h>
+#endif
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
+#if !defined(__MINGW32__)
+// MINGW_FIX: mingw-w64's <time.h> already provides gmtime_r/localtime_r
+// (as __forceinline definitions), so skip redeclaring them here.
 struct tm* gmtime_r(const time_t* timep, struct tm* result);
 
 struct tm* localtime_r(const time_t* timep, struct tm* result);
+#endif
 
 const char* strptime(const char* buf, const char* format, struct tm* tm);
 

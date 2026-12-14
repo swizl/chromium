@@ -70,7 +70,17 @@ class WebMediaPlayerClient;
 class WebMediaPlayerSource;
 class WorkerGlobalScope;
 
-class CORE_EXPORT CoreInitializer {
+// mingw patch: CORE_EXPORT under clang-as-gcc expands to nothing on PE
+// (visibility("default") is ELF-only), so cross-DLL vtable slots for
+// CoreInitializer stayed null. Export this one class explicitly on mingw; it is
+// a plain (non-template) class so dllexport is safe.
+#if defined(__MINGW32__) && BLINK_CORE_IMPLEMENTATION
+#define BLINK_CORE_INITIALIZER_MINGW_EXPORT __attribute__((dllexport))
+#else
+#define BLINK_CORE_INITIALIZER_MINGW_EXPORT CORE_EXPORT
+#endif
+
+class BLINK_CORE_INITIALIZER_MINGW_EXPORT CoreInitializer {
   USING_FAST_MALLOC(CoreInitializer);
 
  public:

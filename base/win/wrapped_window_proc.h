@@ -69,12 +69,18 @@ BASE_EXPORT void InitializeWindowClass(const wchar_t* class_name,
 template <WNDPROC proc>
 LRESULT CALLBACK
 WrappedWindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) {
+#if defined(__MINGW32__)
+  // MinGW's GCC does not support SEH (__try/__except). Call the window
+  // procedure directly; OS-level exception handling is skipped under MinGW.
+  return proc(hwnd, message, wparam, lparam);
+#else
   LRESULT rv = 0;
   __try {
     rv = proc(hwnd, message, wparam, lparam);
   } __except (CallExceptionFilter(GetExceptionInformation())) {
   }
   return rv;
+#endif
 }
 
 }  // namespace win

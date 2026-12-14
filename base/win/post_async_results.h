@@ -11,6 +11,19 @@
 #include <wrl/async.h>
 #include <wrl/client.h>
 
+#ifdef __MINGW32__
+// MINGW_FIX: mingw-w64 projects IAsyncInfo into the global namespace only
+// (asyncinfo.h); Chromium references it as ABI::Windows::Foundation::IAsyncInfo.
+#include <asyncinfo.h>
+namespace ABI {
+namespace Windows {
+namespace Foundation {
+using IAsyncInfo = ::IAsyncInfo;
+}  // namespace Foundation
+}  // namespace Windows
+}  // namespace ABI
+#endif
+
 #include <type_traits>
 #include <utility>
 

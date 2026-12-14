@@ -55,9 +55,17 @@ source_set("lib") {
       "face_detection_impl_win.h",
       "face_detection_provider_win.cc",
       "face_detection_provider_win.h",
-      "text_detection_impl_win.cc",
-      "text_detection_impl_win.h",
     ]
+    if (is_mingw) {
+      # The WinRT OCR backend needs __mingw_uuidof specializations that
+      # mingw-w64 does not provide, so use the generic stub instead.
+      sources += [ "text_detection_impl.cc" ]
+    } else {
+      sources += [
+        "text_detection_impl_win.cc",
+        "text_detection_impl_win.h",
+      ]
+    }
   } else if (is_android) {
     # No C++ sources needed, face and text detection is provided by Java.
   } else {

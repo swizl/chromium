@@ -15,6 +15,16 @@
 #include <strmif.h>
 #include <wrl/client.h>
 
+// mingw patch 2026-11-24: mingw's codecapi.h declares no UUID for the
+// ICodecAPI interface, so __mingw_uuidof<ICodecAPI>() has no definition and
+// media_gpu.dll fails to link. IID_ICodecAPI = {2ECFF0D1-A046-412B-97D8-
+// 6D612F06BC24}. Must be visible before any COM<ICodecAPI> instantiation.
+#ifdef __MINGW32__
+#include <codecapi.h>
+__CRT_UUID_DECL(ICodecAPI, 0x2ecff0d1, 0xa046, 0x412b, 0x97, 0xd8, 0x6d,
+                0x61, 0x2f, 0x06, 0xbc, 0x24)
+#endif
+
 namespace media {
 
 // We want to shorten this so the |using| statements are single line -

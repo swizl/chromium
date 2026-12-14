@@ -21,7 +21,7 @@ config("snappy_config") {
 config("snappy_warnings") {
   cflags = []
 
-  if (is_win) {
+  if (is_win && !is_mingw) {
     cflags += [ "/wd4018" ]  # Signed/unsigned mismatch in comparison.
   }
 }

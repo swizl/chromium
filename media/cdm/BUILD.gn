@@ -148,10 +148,14 @@ source_set("cdm") {
       "win/virtual_core_window_impl.h",
     ]
 
-    libs = [
-      "mfuuid.lib",
-      "propsys.lib",
-    ]
+    if (is_mingw) {
+      libs = [ "mfuuid", "propsys" ]
+    } else {
+      libs = [
+        "mfuuid.lib",
+        "propsys.lib",
+      ]
+    }
 
     deps += [
       ":cdm_paths",

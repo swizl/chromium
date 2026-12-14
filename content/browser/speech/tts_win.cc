@@ -12,6 +12,17 @@
 
 #include <algorithm>
 
+#if defined(__MINGW32__)
+// MinGW-w64's sapi.h only declares these CLSIDs; define them here so the
+// speech synthesis backend can link. Values come from the Windows SDK.
+const CLSID CLSID_SpVoice = {
+    0x96749377, 0x3391, 0x11d2,
+    {0x9e, 0xe3, 0x00, 0xc0, 0x4f, 0x79, 0x73, 0x96}};
+const CLSID CLSID_SpObjectTokenCategory = {
+    0xa910187f, 0x0c7a, 0x45ac,
+    {0x92, 0xcc, 0x59, 0xed, 0xaf, 0xb7, 0x7b, 0x53}};
+#endif
+
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
 #include "base/no_destructor.h"

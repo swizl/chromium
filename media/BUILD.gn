@@ -132,6 +132,11 @@ config("subcomponent_config") {
 
 component("media") {
   libs = []
+  # mingw patch 2026-11-20: KS data GUIDs (KSCATEGORY_AUDIO/KSCATEGORY_VIDEO
+  # from system_message_window_win.o etc.) live in libksguid.a.
+  if (is_mingw) {
+    libs += [ "ksguid" ]
+  }
 
   deps = [
     "//base",

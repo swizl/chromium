@@ -13,7 +13,11 @@ component("proxy_resolver_win") {
     "winhttp_api_wrapper_impl.h",
   ]
 
-  libs = [ "winhttp.lib" ]
+  if (is_mingw) {
+    libs = [ "winhttp" ]
+  } else {
+    libs = [ "winhttp.lib" ]
+  }
 
   deps = [
     "//base",

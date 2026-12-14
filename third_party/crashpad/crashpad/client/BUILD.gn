@@ -96,8 +96,14 @@ crashpad_static_library("client") {
   deps = [ ":common" ]
 
   if (crashpad_is_win) {
-    libs = [ "rpcrt4.lib" ]
-    cflags = [ "/wd4201" ]  # nonstandard extension used : nameless struct/union
+    if (is_mingw) {
+      libs = [ "rpcrt4" ]
+    } else {
+      libs = [ "rpcrt4.lib" ]
+    }
+    if (!is_mingw) {
+      cflags = [ "/wd4201" ]  # nonstandard extension used : nameless struct/union
+    }
   }
 
   if (crashpad_is_apple) {

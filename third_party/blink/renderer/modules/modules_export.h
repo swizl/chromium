@@ -24,17 +24,17 @@
 #define MODULES_EXPORT  // No need of export
 #else
 
-#if defined(COMPILER_MSVC)
+#if defined(COMPILER_MSVC) || defined(__MINGW32__)
 #if BLINK_MODULES_IMPLEMENTATION
 #define MODULES_EXPORT __declspec(dllexport)
 #else
 #define MODULES_EXPORT __declspec(dllimport)
 #endif
-#endif  // defined(COMPILER_MSVC)
+#endif  // defined(COMPILER_MSVC) || defined(__MINGW32__)
 
-#if defined(COMPILER_GCC)
+#if defined(COMPILER_GCC) && !defined(__MINGW32__)
 #define MODULES_EXPORT __attribute__((visibility("default")))
-#endif  // defined(COMPILER_GCC)
+#endif  // defined(COMPILER_GCC) && !defined(__MINGW32__)
 
 #endif  // !defined(COMPONENT_BUILD)
 
@@ -47,9 +47,13 @@
 #if defined(COMPILER_MSVC)
 #define MODULES_EXTERN_TEMPLATE_EXPORT
 #define MODULES_TEMPLATE_EXPORT MODULES_EXPORT
-#endif
-
-#if defined(COMPILER_GCC)
+#elif defined(__MINGW32__)
+// clang (GNU driver) ignores dllexport on an explicit instantiation definition
+// when the specialization was already declared via `extern template` without
+// the attribute, so put the attribute on the extern template declaration.
+#define MODULES_EXTERN_TEMPLATE_EXPORT MODULES_EXPORT
+#define MODULES_TEMPLATE_EXPORT MODULES_EXPORT
+#elif defined(COMPILER_GCC)
 #define MODULES_EXTERN_TEMPLATE_EXPORT MODULES_EXPORT
 #define MODULES_TEMPLATE_EXPORT
 #endif

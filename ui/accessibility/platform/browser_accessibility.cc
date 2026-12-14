@@ -48,14 +48,14 @@ static int browser_accessibility_count = 0;
 constexpr int kDumpBrowserAccessibilityLeakNumObjects = 10000000;
 #endif
 
-#if !BUILDFLAG(HAS_PLATFORM_ACCESSIBILITY_SUPPORT)
+#if !BUILDFLAG(HAS_PLATFORM_ACCESSIBILITY_SUPPORT) || defined(__MINGW32__)
 // static
 std::unique_ptr<BrowserAccessibility> BrowserAccessibility::Create(
     BrowserAccessibilityManager* manager,
     AXNode* node) {
   return base::WrapUnique(new BrowserAccessibility(manager, node));
 }
-#endif  // !BUILDFLAG(HAS_PLATFORM_ACCESSIBILITY_SUPPORT)
+#endif  // !BUILDFLAG(HAS_PLATFORM_ACCESSIBILITY_SUPPORT) || defined(__MINGW32__)
 
 // static
 bool BrowserAccessibility::ignore_hovered_state_for_testing_ = false;

@@ -104,7 +104,7 @@ if (current_cpu == "x86" || (current_cpu == "x64" && !is_msan)) {
     configs += [ "//build/config/compiler:no_chromium_code" ]
     configs += [ ":libaom_config" ]
     configs -= [ "//build/config/compiler:default_init_stack_vars" ]
-    if (!is_win || is_clang) {
+    if (!is_win || is_clang || is_mingw) {
       cflags = [ "-msse2" ]
     }
     sources = aom_av1_common_intrin_sse2
@@ -119,7 +119,7 @@ if (current_cpu == "x86" || (current_cpu == "x64" && !is_msan)) {
     configs += [ "//build/config/compiler:no_chromium_code" ]
     configs += [ ":libaom_config" ]
     configs -= [ "//build/config/compiler:default_init_stack_vars" ]
-    if (!is_win || is_clang) {
+    if (!is_win || is_clang || is_mingw) {
       cflags = [ "-msse3" ]
     }
     sources = aom_av1_encoder_intrin_sse3
@@ -131,7 +131,7 @@ if (current_cpu == "x86" || (current_cpu == "x64" && !is_msan)) {
     configs += [ "//build/config/compiler:no_chromium_code" ]
     configs += [ ":libaom_config" ]
     configs -= [ "//build/config/compiler:default_init_stack_vars" ]
-    if (!is_win || is_clang) {
+    if (!is_win || is_clang || is_mingw) {
       cflags = [ "-mssse3" ]
     }
     sources = aom_av1_common_intrin_ssse3
@@ -148,7 +148,7 @@ if (current_cpu == "x86" || (current_cpu == "x64" && !is_msan)) {
     configs += [ "//build/config/compiler:no_chromium_code" ]
     configs += [ ":libaom_config" ]
     configs -= [ "//build/config/compiler:default_init_stack_vars" ]
-    if (!is_win || is_clang) {
+    if (!is_win || is_clang || is_mingw) {
       cflags = [ "-msse4.1" ]
     }
     sources = aom_av1_common_intrin_sse4_1
@@ -163,7 +163,7 @@ if (current_cpu == "x86" || (current_cpu == "x64" && !is_msan)) {
     configs += [ "//build/config/compiler:no_chromium_code" ]
     configs += [ ":libaom_config" ]
     configs -= [ "//build/config/compiler:default_init_stack_vars" ]
-    if (!is_win || is_clang) {
+    if (!is_win || is_clang || is_mingw) {
       cflags = [ "-msse4.2" ]
     }
     sources = aom_av1_encoder_intrin_sse4_2
@@ -175,7 +175,7 @@ if (current_cpu == "x86" || (current_cpu == "x64" && !is_msan)) {
     configs += [ "//build/config/compiler:no_chromium_code" ]
     configs += [ ":libaom_config" ]
     configs -= [ "//build/config/compiler:default_init_stack_vars" ]
-    if (is_win) {
+    if (is_win && !is_mingw) {
       cflags = [ "/arch:AVX" ]
     } else {
       cflags = [ "-mavx" ]
@@ -189,7 +189,7 @@ if (current_cpu == "x86" || (current_cpu == "x64" && !is_msan)) {
     configs += [ "//build/config/compiler:no_chromium_code" ]
     configs += [ ":libaom_config" ]
     configs -= [ "//build/config/compiler:default_init_stack_vars" ]
-    if (is_win) {
+    if (is_win && !is_mingw) {
       cflags = [ "/arch:AVX2" ]
     } else {
       cflags = [ "-mavx2" ]
@@ -228,7 +228,7 @@ if (current_cpu == "arm64" || current_cpu == "arm64e") {
     configs += [ "//build/config/compiler:no_chromium_code" ]
     configs += [ ":libaom_config" ]
     configs -= [ "//build/config/compiler:default_init_stack_vars" ]
-    if (!is_win || is_clang) {
+    if (!is_win || is_clang || is_mingw) {
       cflags = [ "-march=armv8-a+crc" ]
     }
     sources = aom_av1_encoder_intrin_arm_crc32
@@ -240,7 +240,7 @@ if (current_cpu == "arm64" || current_cpu == "arm64e") {
     configs += [ "//build/config/compiler:no_chromium_code" ]
     configs += [ ":libaom_config" ]
     configs -= [ "//build/config/compiler:default_init_stack_vars" ]
-    if (!is_win || is_clang) {
+    if (!is_win || is_clang || is_mingw) {
       cflags = [ "-march=armv8.2-a+dotprod" ]
     }
     sources = aom_av1_common_intrin_neon_dotprod
@@ -254,7 +254,7 @@ if (current_cpu == "arm64" || current_cpu == "arm64e") {
     configs += [ "//build/config/compiler:no_chromium_code" ]
     configs += [ ":libaom_config" ]
     configs -= [ "//build/config/compiler:default_init_stack_vars" ]
-    if (!is_win || is_clang) {
+    if (!is_win || is_clang || is_mingw) {
       cflags = [ "-march=armv8.2-a+dotprod+i8mm" ]
     }
     sources = aom_av1_common_intrin_neon_i8mm
@@ -271,7 +271,7 @@ if (current_cpu == "arm64" || current_cpu == "arm64e") {
       configs += [ "//build/config/compiler:no_chromium_code" ]
       configs += [ ":libaom_config" ]
       configs -= [ "//build/config/compiler:default_init_stack_vars" ]
-      if (!is_win || is_clang) {
+      if (!is_win || is_clang || is_mingw) {
         cflags = [ "-march=armv8.2-a+dotprod+i8mm+sve" ]
       }
       sources = aom_av1_encoder_intrin_sve
@@ -284,7 +284,7 @@ if (current_cpu == "arm64" || current_cpu == "arm64e") {
       configs += [ "//build/config/compiler:no_chromium_code" ]
       configs += [ ":libaom_config" ]
       configs -= [ "//build/config/compiler:default_init_stack_vars" ]
-      if (!is_win || is_clang) {
+      if (!is_win || is_clang || is_mingw) {
         cflags = [ "-march=armv9-a+i8mm+sve2" ]
       }
       sources = aom_av1_common_intrin_sve2

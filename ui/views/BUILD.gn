@@ -823,18 +823,22 @@ component("views") {
       "win/scoped_fullscreen_visibility.cc",
       "win/user_resize_move_detector.cc",
     ]
-    libs = [
-      "dwmapi.lib",
-      "imm32.lib",
-      "oleacc.lib",
-      "uiautomationcore.lib",
-    ]
-    ldflags = [
-      "/DELAYLOAD:dwmapi.dll",
-      "/DELAYLOAD:imm32.dll",
-      "/DELAYLOAD:oleacc.dll",
-      "/DELAYLOAD:user32.dll",
-    ]
+    if (is_mingw) {
+      libs = [ "dwmapi", "imm32", "oleacc", "uiautomationcore" ]
+    } else {
+      libs = [
+        "dwmapi.lib",
+        "imm32.lib",
+        "oleacc.lib",
+        "uiautomationcore.lib",
+      ]
+      ldflags = [
+        "/DELAYLOAD:dwmapi.dll",
+        "/DELAYLOAD:imm32.dll",
+        "/DELAYLOAD:oleacc.dll",
+        "/DELAYLOAD:user32.dll",
+      ]
+    }
     deps += [
       "//components/stylus_handwriting/win",
       "//services/tracing/public/cpp",
@@ -1492,12 +1496,16 @@ test("views_unittests") {
       "//ui/base:data_exchange",
     ]
 
-    libs = [
-      "imm32.lib",
-      "oleacc.lib",
-      "comctl32.lib",
-      "uiautomationcore.lib",
-    ]
+    if (is_mingw) {
+      libs = [ "imm32", "oleacc", "comctl32", "uiautomationcore" ]
+    } else {
+      libs = [
+        "imm32.lib",
+        "oleacc.lib",
+        "comctl32.lib",
+        "uiautomationcore.lib",
+      ]
+    }
 
     sources += [
       "accessibility/test_list_grid_view.cc",

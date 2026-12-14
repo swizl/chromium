@@ -113,7 +113,7 @@ source_set("generated") {
                "//third_party/blink/renderer/core:core_include_dirs",
              ]
 
-  if (is_win) {
+  if (is_win && !is_mingw) {  # mingw patch 2026-11-21: MSVC /wd flag crashes clang GNU.
     cflags = [ "/wd4702" ]  # Unreachable code.
   }
 

@@ -26,7 +26,7 @@
 #include "mojo/public/cpp/bindings/clone_traits.h"
 #include "third_party/blink/public/mojom/installedapp/related_application.mojom.h"
 
-#if BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_WIN) && !defined(__MINGW32__)
 #include "content/browser/installedapp/fetch_related_win_apps_task.h"
 #include "content/browser/installedapp/native_win_app_fetcher.h"
 #include "content/browser/installedapp/native_win_app_fetcher_impl.h"
@@ -37,7 +37,7 @@ namespace content {
 namespace {
 constexpr int kMaxNumberOfQueriedApps = 10;
 
-#if BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_WIN) && !defined(__MINGW32__)
 std::unique_ptr<NativeWinAppFetcher> CreateNativeWinAppFetcher() {
   return std::make_unique<NativeWinAppFetcherImpl>();
 }
@@ -48,7 +48,7 @@ InstalledAppProviderImpl::InstalledAppProviderImpl(
     RenderFrameHost& render_frame_host,
     mojo::PendingReceiver<blink::mojom::InstalledAppProvider> pending_receiver)
     : DocumentService(render_frame_host, std::move(pending_receiver)) {
-#if BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_WIN) && !defined(__MINGW32__)
   native_win_app_fetcher_factory_ =
       base::BindRepeating(&CreateNativeWinAppFetcher);
 #endif  // BUILDFLAG(IS_WIN)
@@ -91,7 +91,7 @@ void InstalledAppProviderImpl::FilterInstalledApps(
 
   base::ConcurrentCallbacks<FetchRelatedAppsTaskResult> concurrent;
 
-#if BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_WIN) && !defined(__MINGW32__)
   if (base::FeatureList::IsEnabled(features::kFilterInstalledAppsWinMatching)) {
     StartTask(std::make_unique<FetchRelatedWinAppsTask>(
                   native_win_app_fetcher_factory_.Run()),
@@ -158,7 +158,7 @@ void InstalledAppProviderImpl::AggregateTaskResults(
   return std::move(callback).Run(mojo::Clone(matched_apps));
 }
 
-#if BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_WIN) && !defined(__MINGW32__)
 void InstalledAppProviderImpl::SetNativeWinAppFetcherFactoryForTesting(
     base::RepeatingCallback<std::unique_ptr<NativeWinAppFetcher>()> factory) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);

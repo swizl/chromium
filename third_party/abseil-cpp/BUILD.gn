@@ -252,7 +252,7 @@ config("absl_default_cflags_cc") {
 
 config("absl_test_config") {
   cflags_cc = []
-  if (is_win && !is_clang) {
+  if (is_win && !is_clang && !is_mingw) {
     cflags_cc += [ "/wd4996" ]
   }
   if (is_clang) {

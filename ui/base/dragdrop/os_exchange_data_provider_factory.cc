@@ -7,7 +7,9 @@
 #include "base/notreached.h"
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FUCHSIA)
+#if BUILDFLAG(IS_WIN) && defined(__MINGW32__)
+#include "ui/base/dragdrop/os_exchange_data_provider_non_backed.h"
+#elif BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FUCHSIA)
 #include "ui/base/dragdrop/os_exchange_data_provider_factory_ozone.h"
 #include "ui/base/dragdrop/os_exchange_data_provider_non_backed.h"
 #elif BUILDFLAG(IS_APPLE)
@@ -33,6 +35,8 @@ OSExchangeDataProviderFactory::CreateProvider() {
   return std::make_unique<OSExchangeDataProviderNonBacked>();
 #elif BUILDFLAG(IS_APPLE)
   return BuildOSExchangeDataProviderMac();
+#elif BUILDFLAG(IS_WIN) && defined(__MINGW32__)
+  return std::make_unique<OSExchangeDataProviderNonBacked>();
 #elif BUILDFLAG(IS_WIN)
   return std::make_unique<OSExchangeDataProviderWin>();
 #elif BUILDFLAG(IS_FUCHSIA)

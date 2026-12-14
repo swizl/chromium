@@ -188,7 +188,11 @@ component("metafile") {
       "emf_win.h",
     ]
 
-    libs = [ "xpsprint.lib" ]
+    if (is_mingw) {
+      libs = [ "xpsprint" ]
+    } else {
+      libs = [ "xpsprint.lib" ]
+    }
   }
 }
 

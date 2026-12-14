@@ -1799,16 +1799,29 @@ component("net") {
   }
 
   if (is_win) {
-    libs = [
-      "crypt32.lib",
-      "dhcpcsvc.lib",
-      "iphlpapi.lib",
-      "ncrypt.lib",
-      "rpcrt4.lib",
-      "secur32.lib",
-      "urlmon.lib",
-      "winhttp.lib",
-    ]
+    if (is_mingw) {
+      libs = [
+        "crypt32",
+        "dhcpcsvc",
+        "iphlpapi",
+        "ncrypt",
+        "rpcrt4",
+        "secur32",
+        "urlmon",
+        "winhttp",
+      ]
+    } else {
+      libs = [
+        "crypt32.lib",
+        "dhcpcsvc.lib",
+        "iphlpapi.lib",
+        "ncrypt.lib",
+        "rpcrt4.lib",
+        "secur32.lib",
+        "urlmon.lib",
+        "winhttp.lib",
+      ]
+    }
 
     ldflags = [ "/DELAYLOAD:urlmon.dll" ]
   }
@@ -3737,10 +3750,14 @@ target(_test_target_type, "net_unittests") {
   }
 
   if (is_win) {
-    libs = [
-      "iphlpapi.lib",
-      "ncrypt.lib",
-    ]
+    if (is_mingw) {
+      libs = [ "iphlpapi", "ncrypt" ]
+    } else {
+      libs = [
+        "iphlpapi.lib",
+        "ncrypt.lib",
+      ]
+    }
     deps += [ "//components/winhttp" ]
   }
 

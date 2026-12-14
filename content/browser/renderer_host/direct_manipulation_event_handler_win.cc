@@ -12,6 +12,27 @@
 #include "ui/base/ui_base_features.h"
 #include "ui/base/win/window_event_target.h"
 
+#if defined(__MINGW32__)
+// MinGW-w64 does not emit a __mingw_uuidof specialization for composite WRL
+// class types, which the QueryInterface dispatch below needs to compare
+// against. The GUID is only used for identity probing inside this class.
+extern "C++" {
+template <>
+const GUID& __mingw_uuidof<
+    Microsoft::WRL::Implements<
+        Microsoft::WRL::RuntimeClassFlags<
+            Microsoft::WRL::RuntimeClassType::ClassicCom>,
+        Microsoft::WRL::FtmBase,
+        IDirectManipulationViewportEventHandler,
+        IDirectManipulationInteractionEventHandler>>() {
+  static const GUID kImplementsGuid = {
+      0x991d4a3c, 0x7a4c, 0x4f57,
+      {0x8d, 0x6b, 0x5a, 0x32, 0xd9, 0x7a, 0x31, 0x90}};
+  return kImplementsGuid;
+}
+}  // extern "C++"
+#endif  // defined(__MINGW32__)
+
 namespace content {
 
 namespace {

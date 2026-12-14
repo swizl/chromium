@@ -50,6 +50,12 @@ bool ShouldAskBroker(IpcTag ipc_tag,
 bool ValidateObjectAttributes(const OBJECT_ATTRIBUTES* in_object,
                               std::wstring_view& name,
                               uint32_t& attributes) {
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
   __try {
     if (in_object->RootDirectory != nullptr || !in_object->ObjectName ||
         !in_object->ObjectName->Buffer) {
@@ -67,6 +73,10 @@ bool ValidateObjectAttributes(const OBJECT_ATTRIBUTES* in_object,
     return true;
   } __except (EXCEPTION_EXECUTE_HANDLER) {
   }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
   return false;
 }
 }  // namespace
@@ -143,6 +153,12 @@ NTSTATUS WINAPI TargetNtCreateFile(NtCreateFileFunction orig_CreateFile,
       break;
     }
 
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
     __try {
       *file = answer.handle;
       io_status->Status = answer.nt_status;
@@ -150,6 +166,10 @@ NTSTATUS WINAPI TargetNtCreateFile(NtCreateFileFunction orig_CreateFile,
     } __except (EXCEPTION_EXECUTE_HANDLER) {
       break;
     }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
   } while (false);
 
   return status;
@@ -204,6 +224,12 @@ NTSTATUS WINAPI TargetNtOpenFile(NtOpenFileFunction orig_OpenFile,
     if (!NT_SUCCESS(answer.nt_status)) {
       break;
     }
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
     __try {
       *file = answer.handle;
       io_status->Status = answer.nt_status;
@@ -211,6 +237,10 @@ NTSTATUS WINAPI TargetNtOpenFile(NtOpenFileFunction orig_OpenFile,
     } __except (EXCEPTION_EXECUTE_HANDLER) {
       break;
     }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
   } while (false);
 
   return status;
@@ -343,6 +373,12 @@ TargetNtSetInformationFile(NtSetInformationFileFunction orig_SetInformationFile,
     FILE_RENAME_INFORMATION* file_rename_info =
         reinterpret_cast<FILE_RENAME_INFORMATION*>(file_info);
     std::wstring_view name;
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
     __try {
       if (!IsSupportedRenameCall(file_rename_info, length, file_info_class)) {
         break;
@@ -355,6 +391,10 @@ TargetNtSetInformationFile(NtSetInformationFileFunction orig_SetInformationFile,
     } __except (EXCEPTION_EXECUTE_HANDLER) {
       break;
     }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
 
     if (!ShouldAskBroker(IpcTag::NTSETINFO_RENAME, name)) {
       break;

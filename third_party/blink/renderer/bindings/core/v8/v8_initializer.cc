@@ -889,9 +889,13 @@ void V8Initializer::InitializeV8Common(v8::Isolate* isolate) {
   DOMArrayBuffer::SetArrayBufferDetachCallback(isolate);
   isolate->SetMetricsRecorder(std::make_shared<V8MetricsRecorder>(isolate));
 
-#if BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_WIN) && !defined(__MINGW32__)
+  // mingw patch: ETW stack walking is disabled on mingw
+  // (v8_enable_etw_stack_walking=false), so v8.dll does not export
+  // SetFilterETWSessionByURL2Callback. The callback would never be invoked;
+  // skip the registration on mingw.
   isolate->SetFilterETWSessionByURL2Callback(FilterETWSessionByURLCallback);
-#endif  // BUILDFLAG(IS_WIN)
+#endif  // BUILDFLAG(IS_WIN) && !defined(__MINGW32__)
 
   V8ContextSnapshot::EnsureInterfaceTemplates(isolate);
 

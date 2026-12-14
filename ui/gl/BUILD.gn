@@ -329,16 +329,20 @@ component("gl") {
       "vsync_thread_win_dxgi.h",
     ]
 
-    libs = [
-      "dcomp.lib",
-      "dxgi.lib",
-      "dxguid.lib",
-      "dwmapi.lib",
-    ]
-    ldflags = [
-      "/DELAYLOAD:dwmapi.dll",
-      "/DELAYLOAD:dxgi.dll",
-    ]
+    if (is_mingw) {
+      libs = [ "dcomp", "dxgi", "dxguid", "dwmapi" ]
+    } else {
+      libs = [
+        "dcomp.lib",
+        "dxgi.lib",
+        "dxguid.lib",
+        "dwmapi.lib",
+      ]
+      ldflags = [
+        "/DELAYLOAD:dwmapi.dll",
+        "/DELAYLOAD:dxgi.dll",
+      ]
+    }
     deps += [
       "//ui/base",
       "//ui/display",
@@ -651,7 +655,11 @@ test("gl_unittests") {
       "//media/base/win:test_support",
       "//ui/base:pixel_diff_test_support",
     ]
-    libs = [ "dxguid.lib" ]
+    if (is_mingw) {
+      libs = [ "dxguid" ]
+    } else {
+      libs = [ "dxguid.lib" ]
+    }
   }
 
   if (use_ozone) {

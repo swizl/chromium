@@ -3045,17 +3045,43 @@ source_set("browser") {
       "//third_party/isimpledom",
       "//third_party/wtl",
     ]
-    libs += [
-      "comctl32.lib",
-      "dinput8.lib",
-      "dwmapi.lib",
-      "dxguid.lib",
-      "imm32.lib",
-      "oleacc.lib",
-      "portabledeviceguids.lib",
-      "uiautomationcore.lib",
-      "wtsapi32.lib",
-    ]
+    if (is_mingw) {
+      libs += [
+        "comctl32",
+        "dinput8",
+        "dwmapi",
+        "dxguid",
+        "imm32",
+        "oleacc",
+        "portabledeviceguids",
+        "uiautomationcore",
+        "wtsapi32",
+      ]
+    } else {
+      libs += [
+        "comctl32.lib",
+        "dinput8.lib",
+        "dwmapi.lib",
+        "dxguid.lib",
+        "imm32.lib",
+        "oleacc.lib",
+        "portabledeviceguids.lib",
+        "uiautomationcore.lib",
+        "wtsapi32.lib",
+      ]
+    }
+
+    if (is_mingw) {
+      # mingw patch 2026-11-25: native win app fetcher requires wrl/async.h +
+      # windows.foundation.diagnostics.h SDK headers that mingw lacks.
+      sources -= [
+        "installedapp/fetch_related_win_apps_task.cc",
+        "installedapp/fetch_related_win_apps_task.h",
+        "installedapp/native_win_app_fetcher.h",
+        "installedapp/native_win_app_fetcher_impl.cc",
+        "installedapp/native_win_app_fetcher_impl.h",
+      ]
+    }
   }
 
   if (is_win || is_mac) {

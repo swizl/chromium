@@ -107,7 +107,7 @@ class COMPONENT_EXPORT(UI_BASE_DATA_EXCHANGE) OSExchangeDataProvider {
   };
   virtual std::optional<FileContentsInfo> GetFileContents() const = 0;
   virtual bool HasFileContents() const = 0;
-#if BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_WIN) && !defined(__MINGW32__)
   virtual bool HasVirtualFilenames() const = 0;
   virtual std::optional<std::vector<FileInfo>> GetVirtualFilenames() const = 0;
   virtual void GetVirtualFilesAsTempFiles(

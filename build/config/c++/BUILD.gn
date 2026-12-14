@@ -67,7 +67,7 @@ config("runtime_library") {
 
     # Add a debug visualizer for Microsoft's debuggers so that they can display
     # libc++ types well.
-    if (libcxx_natvis_include) {
+    if (libcxx_natvis_include && !is_mingw) {
       # chrome.natvis listed as an input in //buildtools/third_party/libc++ to
       # guarantee relinking on changes.
       ldflags += [ "/NATVIS:" + rebase_path("libc++.natvis", root_build_dir) ]

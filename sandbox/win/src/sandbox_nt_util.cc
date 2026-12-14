@@ -33,7 +33,11 @@ namespace {
 
 // Uses value of FILE_INFORMATION_CLASS defined in Wdm.h but not in user-mode.
 // https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-_file_information_class
+#if !defined(__MINGW32__)
+// mingw patch: FileRenameInformation is an enumerator of mingw-w64's
+// FILE_INFORMATION_CLASS.
 constexpr uint32_t FileRenameInformation = 10;
+#endif  // !defined(__MINGW32__)
 
 #if defined(_WIN64)
 // Align a pointer to the next allocation granularity boundary.
@@ -312,21 +316,41 @@ int TouchMemory(void* buffer, size_t size_bytes, RequiredAccess intent) {
 
 bool ValidParameter(void* buffer, size_t size, RequiredAccess intent) {
   DCHECK_NT(size);
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
   __try {
     TouchMemory(buffer, size, intent);
   } __except (EXCEPTION_EXECUTE_HANDLER) {
     return false;
   }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
   return true;
 }
 
 NTSTATUS CopyData(void* destination, const void* source, size_t bytes) {
   NTSTATUS ret = STATUS_SUCCESS;
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
   __try {
     UNSAFE_TODO(GetNtExports()->memcpy(destination, source, bytes));
   } __except (EXCEPTION_EXECUTE_HANDLER) {
     ret = (NTSTATUS)GetExceptionCode();
   }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
   return ret;
 }
 
@@ -452,6 +476,12 @@ UNICODE_STRING* GetImageInfoFromModule(HMODULE module, uint32_t* flags) {
 #pragma warning(push)
 #pragma warning(disable : 4509)
   UNICODE_STRING* out_name = nullptr;
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
   __try {
     do {
       *flags = 0;
@@ -477,6 +507,10 @@ UNICODE_STRING* GetImageInfoFromModule(HMODULE module, uint32_t* flags) {
     } while (false);
   } __except (EXCEPTION_EXECUTE_HANDLER) {
   }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
 
   return out_name;
 #pragma warning(pop)
@@ -487,6 +521,12 @@ const char* GetAnsiImageInfoFromModule(HMODULE module) {
 #pragma warning(push)
 #pragma warning(disable : 4509)
   const char* out_name = nullptr;
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
   __try {
     do {
       base::win::PEImage pe(module);
@@ -500,6 +540,10 @@ const char* GetAnsiImageInfoFromModule(HMODULE module) {
     } while (false);
   } __except (EXCEPTION_EXECUTE_HANDLER) {
   }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
 
   return out_name;
 #pragma warning(pop)

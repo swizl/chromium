@@ -7,7 +7,10 @@ import("//media/media_options.gni")
 import("//testing/test.gni")
 
 source_set("win") {
-  defines = [ "CAPTURE_IMPLEMENTATION" ]
+  # mingw patch 2026-11-20: INITGUID makes every DEFINE_GUIDSTRUCT in the mingw
+  # headers (ksmedia.h/strmif.h/uuids.h...) emit a DECLSPEC_SELECTANY definition,
+  # resolving undefined GUID/IID symbols at link.
+  defines = [ "CAPTURE_IMPLEMENTATION", "INITGUID" ]
   sources = [
     "capability_list_win.cc",
     "capability_list_win.h",
@@ -57,18 +60,30 @@ source_set("win") {
     "//ui/gfx",
   ]
 
-  libs = [
-    "mf.lib",
-    "mfplat.lib",
-    "mfreadwrite.lib",
-    "mfuuid.lib",
-  ]
+  if (is_mingw) {
+    libs = [
+      "mf",
+      "mfplat",
+      "mfreadwrite",
+      "mfuuid",
+      # mingw patch 2026-11-20: libksguid.a provides the mingw ksmedia.h GUID
+      # definitions (KSNODETYPE_* etc.) that DEFINE_GUIDSTRUCT only declares.
+      "ksguid",
+    ]
+  } else {
+    libs = [
+      "mf.lib",
+      "mfplat.lib",
+      "mfreadwrite.lib",
+      "mfuuid.lib",
+    ]
 
-  ldflags = [
-    "/DELAYLOAD:mf.dll",
-    "/DELAYLOAD:mfplat.dll",
-    "/DELAYLOAD:mfreadwrite.dll",
-  ]
+    ldflags = [
+      "/DELAYLOAD:mf.dll",
+      "/DELAYLOAD:mfplat.dll",
+      "/DELAYLOAD:mfreadwrite.dll",
+    ]
+  }
 }
 
 source_set("win_unittests") {
@@ -97,18 +112,28 @@ source_set("win_unittests") {
     "//ui/gfx:test_support",
   ]
 
-  libs = [
-    "mf.lib",
-    "mfplat.lib",
-    "mfreadwrite.lib",
-    "mfuuid.lib",
-    "dxguid.lib",
-  ]
-  ldflags = [
-    "/DELAYLOAD:mf.dll",
-    "/DELAYLOAD:mfplat.dll",
-    "/DELAYLOAD:mfreadwrite.dll",
-  ]
+  if (is_mingw) {
+    libs = [
+      "mf",
+      "mfplat",
+      "mfreadwrite",
+      "mfuuid",
+      "dxguid",
+    ]
+  } else {
+    libs = [
+      "mf.lib",
+      "mfplat.lib",
+      "mfreadwrite.lib",
+      "mfuuid.lib",
+      "dxguid.lib",
+    ]
+    ldflags = [
+      "/DELAYLOAD:mf.dll",
+      "/DELAYLOAD:mfplat.dll",
+      "/DELAYLOAD:mfreadwrite.dll",
+    ]
+  }
 
   testonly = true
 }

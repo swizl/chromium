@@ -1994,17 +1994,19 @@ component("platform") {
       "text/locale_icu.cc",
       "text/locale_icu.h",
     ]
-    cflags = [
-      "/wd4334",  # Result of 32-bit shift implicitly converted to 64 bits.
-      "/wd4724",  # Modulo by 0.
-    ]
+    if (!is_mingw) {  # mingw patch 2026-11-21: MSVC /wd flags crash clang GNU.
+      cflags = [
+        "/wd4334",  # Result of 32-bit shift implicitly converted to 64 bits.
+        "/wd4724",  # Modulo by 0.
+      ]
+    }
     deps += [
       # For FontDataService mojom used by FontUniqueNameLookupWin.
       "//components/services/font_data/public/mojom:mojom_blink",
     ]
 
     # TODO(crbug.com/40915226): Remove the need to ignore this warning.
-    if (is_component_build) {
+    if (is_component_build && !is_mingw) {
       ldflags = [ "/IGNORE:4217" ]
     }
   }
@@ -2064,6 +2066,14 @@ component("platform") {
 
   configs -= [ "//build/config/compiler:default_symbols" ]
   configs += blink_symbols_config
+
+  # mingw patch 2026-11-25: blink_platform references WebNode symbols that are
+  # defined in blink_core (core/exported/web_node.cc). platform cannot depend on
+  # core, so allow unresolved symbols at this intermediate DLL link step; the
+  # final QtWebEngineCore.dll relinks all objects and resolves them.
+  if (is_mingw) {
+    ldflags = [ "-Wl,/FORCE:UNRESOLVED" ]
+  }
 }
 
 static_library("test_support") {
@@ -2770,7 +2780,7 @@ if (current_cpu == "x86" || current_cpu == "x64") {
       "//third_party/blink/renderer:non_test_config",
     ]
     public_deps = [ ":blink_platform_public_deps" ]
-    if (is_win) {
+    if (is_win && !is_mingw) {  # mingw patch 2026-11-21: /arch:AVX is an MSVC flag.
       cflags = [ "/arch:AVX" ]
     } else {
       cflags = [ "-mavx" ]

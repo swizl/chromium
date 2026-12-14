@@ -167,11 +167,21 @@ class CopyHelper<CountedBuffer> {
   bool Update(void* buffer) {
     // We are touching user memory, this has to be done from inside a try
     // except.
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
     __try {
       memcpy_wrapper(t_.data(), buffer, t_.size());
     } __except (EXCEPTION_EXECUTE_HANDLER) {
       return false;
     }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
     return true;
   }
 

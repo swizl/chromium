@@ -40,12 +40,15 @@ typedef NTSTATUS(WINAPI* NtOpenFileFunction)(OUT PHANDLE FileHandle,
 
 typedef NTSTATUS(WINAPI* NtCloseFunction)(IN HANDLE Handle);
 
+#if !defined(__MINGW32__)
+// mingw patch: provided by mingw-w64's winternl.h.
 typedef struct _FILE_RENAME_INFORMATION {
   BOOLEAN ReplaceIfExists;
   HANDLE RootDirectory;
   ULONG FileNameLength;
   WCHAR FileName[1];
 } FILE_RENAME_INFORMATION, *PFILE_RENAME_INFORMATION;
+#endif  // !defined(__MINGW32__)
 
 typedef NTSTATUS(WINAPI* NtSetInformationFileFunction)(
     IN HANDLE FileHandle,
@@ -54,6 +57,8 @@ typedef NTSTATUS(WINAPI* NtSetInformationFileFunction)(
     IN ULONG Length,
     IN FILE_INFORMATION_CLASS FileInformationClass);
 
+#if !defined(__MINGW32__)
+// mingw patch: provided by mingw-w64's winternl.h.
 typedef struct FILE_BASIC_INFORMATION {
   LARGE_INTEGER CreationTime;
   LARGE_INTEGER LastAccessTime;
@@ -61,11 +66,14 @@ typedef struct FILE_BASIC_INFORMATION {
   LARGE_INTEGER ChangeTime;
   ULONG FileAttributes;
 } FILE_BASIC_INFORMATION, *PFILE_BASIC_INFORMATION;
+#endif  // !defined(__MINGW32__)
 
 typedef NTSTATUS(WINAPI* NtQueryAttributesFileFunction)(
     IN POBJECT_ATTRIBUTES ObjectAttributes,
     OUT PFILE_BASIC_INFORMATION FileAttributes);
 
+#if !defined(__MINGW32__)
+// mingw patch: provided by mingw-w64's winternl.h.
 typedef struct _FILE_NETWORK_OPEN_INFORMATION {
   LARGE_INTEGER CreationTime;
   LARGE_INTEGER LastAccessTime;
@@ -75,6 +83,7 @@ typedef struct _FILE_NETWORK_OPEN_INFORMATION {
   LARGE_INTEGER EndOfFile;
   ULONG FileAttributes;
 } FILE_NETWORK_OPEN_INFORMATION, *PFILE_NETWORK_OPEN_INFORMATION;
+#endif  // !defined(__MINGW32__)
 
 typedef NTSTATUS(WINAPI* NtQueryFullAttributesFileFunction)(
     IN POBJECT_ATTRIBUTES ObjectAttributes,
@@ -147,8 +156,11 @@ typedef NTSTATUS(WINAPI* NtOpenProcessFunction)(OUT PHANDLE ProcessHandle,
                                                     ObjectAttributes,
                                                 IN PCLIENT_ID ClientId);
 
+#if !defined(__MINGW32__)
 // Provide ThreadImpersonationToken which is not in THREADINFOCLASS.
+// mingw patch: already an enumerator in mingw-w64's THREADINFOCLASS.
 constexpr auto ThreadImpersonationToken = static_cast<THREADINFOCLASS>(5);
+#endif  // !defined(__MINGW32__)
 
 typedef NTSTATUS(WINAPI* NtSetInformationThreadFunction)(
     IN HANDLE ThreadHandle,
@@ -201,8 +213,11 @@ typedef NTSTATUS(WINAPI* NtOpenProcessTokenExFunction)(
 // -----------------------------------------------------------------------
 // Memory
 
+#if !defined(__MINGW32__)
 // Don't really need this structure right now.
+// mingw patch: already defined by mingw-w64's winternl.h.
 typedef PVOID PRTL_HEAP_PARAMETERS;
+#endif  // !defined(__MINGW32__)
 
 typedef PVOID(WINAPI* RtlCreateHeapFunction)(IN ULONG Flags,
                                              IN PVOID HeapBase OPTIONAL,
@@ -264,8 +279,11 @@ typedef NTSTATUS(WINAPI* NtProtectVirtualMemoryFunction)(
 // -----------------------------------------------------------------------
 // Objects
 
+#if !defined(__MINGW32__)
 // Add some field not in OBJECT_INFORMATION_CLASS.
+// mingw patch: already an enumerator in mingw-w64's OBJECT_INFORMATION_CLASS.
 constexpr auto ObjectNameInformation = static_cast<OBJECT_INFORMATION_CLASS>(1);
+#endif  // !defined(__MINGW32__)
 
 typedef enum _POOL_TYPE {
   NonPagedPool,
@@ -277,6 +295,8 @@ typedef enum _POOL_TYPE {
   NonPagedPoolCacheAlignedMustS
 } POOL_TYPE;
 
+#if !defined(__MINGW32__)
+// mingw patch: provided by mingw-w64's winternl.h.
 typedef struct _OBJECT_BASIC_INFORMATION {
   ULONG Attributes;
   ACCESS_MASK GrantedAccess;
@@ -290,7 +310,10 @@ typedef struct _OBJECT_BASIC_INFORMATION {
   ULONG SecurityDescriptorLength;
   LARGE_INTEGER CreateTime;
 } OBJECT_BASIC_INFORMATION, *POBJECT_BASIC_INFORMATION;
+#endif  // !defined(__MINGW32__)
 
+#if !defined(__MINGW32__)
+// mingw patch: provided by mingw-w64's winternl.h (field Name is TypeName).
 typedef struct _OBJECT_TYPE_INFORMATION {
   UNICODE_STRING Name;
   ULONG TotalNumberOfObjects;
@@ -315,10 +338,14 @@ typedef struct _OBJECT_TYPE_INFORMATION {
   ULONG PagedPoolUsage;
   ULONG NonPagedPoolUsage;
 } OBJECT_TYPE_INFORMATION, *POBJECT_TYPE_INFORMATION;
+#endif  // !defined(__MINGW32__)
 
+#if !defined(__MINGW32__)
+// mingw patch: provided by mingw-w64's winternl.h (field ObjectName is Name).
 typedef struct _OBJECT_NAME_INFORMATION {
   UNICODE_STRING ObjectName;
 } OBJECT_NAME_INFORMATION, *POBJECT_NAME_INFORMATION;
+#endif  // !defined(__MINGW32__)
 
 typedef NTSTATUS(WINAPI* NtQueryObjectFunction)(
     IN HANDLE Handle,

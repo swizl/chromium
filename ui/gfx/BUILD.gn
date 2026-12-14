@@ -56,10 +56,12 @@ if (is_win) {
   config("gfx_win_linker_flags") {
     # This is in a separate config so the flags can be applied to dependents.
     # ldflags in GN aren't automatically inherited.
-    ldflags = [
-      # Linking with OneCore.lib causes the following dlls to load.
-      "/DELAYLOAD:api-ms-win-core-handle-l1-1-0.dll",
-    ]
+    if (!is_mingw) {
+      ldflags = [
+        # Linking with OneCore.lib causes the following dlls to load.
+        "/DELAYLOAD:api-ms-win-core-handle-l1-1-0.dll",
+      ]
+    }
   }
 }
 
@@ -352,12 +354,11 @@ component("gfx") {
       "win/window_impl.cc",
       "win/window_impl.h",
     ]
-    libs = [
-      "setupapi.lib",
-      "dwmapi.lib",
-      "dwrite.lib",
-      "onecore.lib",
-    ]
+    if (is_mingw) {
+      libs = [ "setupapi", "dwmapi", "dwrite", "onecore" ]
+    } else {
+      libs = [ "setupapi.lib", "dwmapi.lib", "dwrite.lib", "onecore.lib" ]
+    }
     all_dependent_configs = [ ":gfx_win_linker_flags" ]
     public_deps += [ "//components/crash/core/common" ]
   }
@@ -952,14 +953,18 @@ test("gfx_unittests") {
       "/DELAYLOAD:d3d10_1.dll",
     ]
 
-    libs = [
-      "d2d1.lib",
-      "d3d10_1.lib",
-      "dwmapi.lib",
-      "dwrite.lib",
-      "imm32.lib",
-      "oleacc.lib",
-    ]
+    if (is_mingw) {
+      libs = [ "d2d1", "d3d10_1", "dwmapi", "dwrite", "imm32", "oleacc" ]
+    } else {
+      libs = [
+        "d2d1.lib",
+        "d3d10_1.lib",
+        "dwmapi.lib",
+        "dwrite.lib",
+        "imm32.lib",
+        "oleacc.lib",
+      ]
+    }
   }
 
   if (use_blink) {

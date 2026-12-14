@@ -119,21 +119,36 @@ source_set("generic_sensor") {
     sources += [
       "platform_sensor_provider_win.cc",
       "platform_sensor_provider_win.h",
-      "platform_sensor_provider_winrt.cc",
-      "platform_sensor_provider_winrt.h",
       "platform_sensor_reader_win.cc",
       "platform_sensor_reader_win.h",
       "platform_sensor_reader_win_base.h",
-      "platform_sensor_reader_winrt.cc",
-      "platform_sensor_reader_winrt.h",
       "platform_sensor_win.cc",
       "platform_sensor_win.h",
     ]
 
-    libs = [
-      "portabledeviceguids.lib",
-      "sensorsapi.lib",
-    ]
+    # MinGW-w64 ships WinRT ABI headers but not the definitions of the
+    # __mingw_uuidof specializations used by WRL, so the WinRT backends cannot
+    # be linked.
+    if (!is_mingw) {
+      sources += [
+        "platform_sensor_provider_winrt.cc",
+        "platform_sensor_provider_winrt.h",
+        "platform_sensor_reader_winrt.cc",
+        "platform_sensor_reader_winrt.h",
+      ]
+    }
+
+    if (is_mingw) {
+      libs = [
+        "portabledeviceguids",
+        "sensorsapi",
+      ]
+    } else {
+      libs = [
+        "portabledeviceguids.lib",
+        "sensorsapi.lib",
+      ]
+    }
   }
 }
 

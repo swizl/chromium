@@ -81,7 +81,7 @@ crashpad_static_library("minidump") {
     "../util",
   ]
 
-  if (crashpad_is_win) {
+  if (crashpad_is_win && !is_mingw) {
     cflags = [
       "/wd4201",  # nonstandard extension used : nameless struct/union
       "/wd4324",  # 'struct' : structure was padded due to __declspec(align())
@@ -142,7 +142,7 @@ static_library("test_support") {
     "../util",
   ]
 
-  if (crashpad_is_win) {
+  if (crashpad_is_win && !is_mingw) {
     cflags = [ "/wd4201" ]  # nonstandard extension used : nameless struct/union
   }
 }
@@ -186,7 +186,7 @@ source_set("minidump_test") {
     "../util",
   ]
 
-  if (crashpad_is_win) {
+  if (crashpad_is_win && !is_mingw) {
     cflags = [ "/wd4201" ]  # nonstandard extension used : nameless struct/union
   }
 }

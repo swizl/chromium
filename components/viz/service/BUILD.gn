@@ -503,17 +503,25 @@ viz_component("service") {
       "gl/info_collection_gpu_service_impl.h",
     ]
 
-    libs = [
-      "d3d11.lib",
-      "dxgi.lib",
-      "dcomp.lib",
-    ]
+    if (is_mingw) {
+      libs = [
+        "d3d11",
+        "dxgi",
+        "dcomp",
+      ]
+    } else {
+      libs = [
+        "d3d11.lib",
+        "dxgi.lib",
+        "dcomp.lib",
+      ]
 
-    ldflags = [
-      "/DELAYLOAD:d3d11.dll",
-      "/DELAYLOAD:dxgi.dll",
-      "/DELAYLOAD:dcomp.dll",
-    ]
+      ldflags = [
+        "/DELAYLOAD:d3d11.dll",
+        "/DELAYLOAD:dxgi.dll",
+        "/DELAYLOAD:dcomp.dll",
+      ]
+    }
 
     # SkiaOutputDeviceBufferQueue doesn't support Windows.
     sources -= [

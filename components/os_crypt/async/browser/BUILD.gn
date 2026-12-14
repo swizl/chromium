@@ -90,7 +90,11 @@ if (is_win) {
       "//components/version_info",
     ]
 
-    libs = [ "crypt32.lib" ]
+    if (is_mingw) {
+      libs = [ "crypt32" ]
+    } else {
+      libs = [ "crypt32.lib" ]
+    }
   }
 }
 

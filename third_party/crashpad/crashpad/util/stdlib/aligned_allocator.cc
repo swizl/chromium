@@ -18,7 +18,7 @@
 
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX) || defined(_LIBCPP_STD_VER)
+#if BUILDFLAG(IS_POSIX) || defined(_LIBCPP_STD_VER) || defined(__MINGW32__)
 #include <stdlib.h>
 #elif BUILDFLAG(IS_WIN)
 #include <malloc.h>
@@ -31,7 +31,7 @@ namespace {
 // library to do so. This works even if C++ exceptions are disabled, causing
 // program termination if uncaught.
 void ThrowBadAlloc() {
-#if BUILDFLAG(IS_POSIX) || defined(_LIBCPP_STD_VER)
+#if BUILDFLAG(IS_POSIX) || defined(_LIBCPP_STD_VER) || defined(__MINGW32__)
   // This works with both libc++ and libstdc++.
   std::__throw_bad_alloc();
 #elif BUILDFLAG(IS_WIN)

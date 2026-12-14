@@ -18,6 +18,19 @@
 #include "ui/display/win/screen_win.h"
 #include "ui/events/win/stylus_handwriting_properties_win.h"
 
+#if defined(__MINGW32__)
+// MinGW-w64 does not define the IID of the Shell Handwriting interfaces.
+extern "C++" {
+template <>
+const GUID& __mingw_uuidof<ITfHandwriting>() {
+  static const GUID kHandwritingGuid = {
+      0x59714133, 0x8e20, 0x5101,
+      {0xb1, 0xae, 0xd2, 0xcd, 0x9b, 0xad, 0x8c, 0xe5}};
+  return kHandwritingGuid;
+}
+}  // extern "C++"
+#endif  // defined(__MINGW32__)
+
 namespace content {
 
 namespace {

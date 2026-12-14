@@ -164,10 +164,11 @@ component("aura") {
   }
 
   if (is_win) {
-    libs = [
-      "wtsapi32.lib",
-      "dwmapi.lib",
-    ]
+    if (is_mingw) {
+      libs = [ "wtsapi32", "dwmapi" ]
+    } else {
+      libs = [ "wtsapi32.lib", "dwmapi.lib" ]
+    }
   }
 
   if (use_ozone) {

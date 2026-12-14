@@ -97,6 +97,12 @@ class PipeIOBase {
 };
 
 #if BUILDFLAG(IS_WIN)
+// mingw patch 2026-11-25: mingw-w64 lacks the UCRT-only TLS variant
+// _set_thread_local_invalid_parameter_handler(); its msvcrt provides the
+// process-global _set_invalid_parameter_handler with identical signature.
+#if defined(__MINGW32__)
+#define _set_thread_local_invalid_parameter_handler _set_invalid_parameter_handler
+#endif
 // Temporary CRT parameter validation error handler override that allows
 //  _get_osfhandle() to return INVALID_HANDLE_VALUE instead of crashing.
 class ScopedInvalidParameterHandlerOverride {

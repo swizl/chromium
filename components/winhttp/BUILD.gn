@@ -30,7 +30,11 @@ static_library("winhttp") {
 
   defines = [ "SECURITY_WIN32" ]
 
-  libs = [ "winhttp.lib" ]
+  if (is_mingw) {
+    libs = [ "winhttp" ]
+  } else {
+    libs = [ "winhttp.lib" ]
+  }
 }
 
 source_set("unit_tests") {

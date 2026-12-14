@@ -119,7 +119,11 @@ struct FeatureParam {
 
   // Calling Get() or GetWithoutCache() will activate the field trial associated
   // with |feature|. See GetFieldTrialParamValueByFeature() for more details.
+#if defined(__MINGW32__)
+  T Get() const {
+#else
   BASE_EXPORT T Get() const {
+#endif
     if (internal::IsFeatureParamWithCacheEnabled() && cache_getter &&
         !feature->IsRuntimeMutable()) {
       return cache_getter(this);

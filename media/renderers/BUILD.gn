@@ -45,8 +45,6 @@ source_set("renderers") {
       "win/media_engine_notify_impl.h",
       "win/media_foundation_audio_stream.cc",
       "win/media_foundation_audio_stream.h",
-      "win/media_foundation_protection_manager.cc",
-      "win/media_foundation_protection_manager.h",
       "win/media_foundation_renderer.cc",
       "win/media_foundation_renderer.h",
       "win/media_foundation_renderer_extension.h",
@@ -58,17 +56,30 @@ source_set("renderers") {
       "win/media_foundation_video_stream.h",
     ]
 
+    # mingw lacks the WinRT windows.media.protection.h used by the protection
+    # manager; protected-content (DRM) rendering is unsupported there.
+    if (!is_mingw) {
+      sources += [
+        "win/media_foundation_protection_manager.cc",
+        "win/media_foundation_protection_manager.h",
+      ]
+    }
+
     deps += [
       "//gpu/config",
       "//media/base/win:media_foundation_util",
     ]
 
     # media_foundation_renderer uses Windows D3D and Media Foundation APIs.
-    libs = [
-      "d3d11.lib",
-      "mfplat.lib",
-      "dxgi.lib",
-    ]
+    if (is_mingw) {
+      libs = [ "d3d11", "mfplat", "dxgi" ]
+    } else {
+      libs = [
+        "d3d11.lib",
+        "mfplat.lib",
+        "dxgi.lib",
+      ]
+    }
   }
 
   configs += [ "//media:subcomponent_config" ]
@@ -94,14 +105,20 @@ source_set("unit_tests") {
 
   if (is_win) {
     sources += [
-      "win/media_foundation_protection_manager_unittest.cc",
       "win/media_foundation_renderer_unittest.cc",
       "win/media_foundation_source_wrapper_unittest.cc",
       "win/media_foundation_stream_wrapper_unittest.cc",
     ]
-    libs = [
-      "mfuuid.lib",  # For MFMediaType_Video etc
-    ]
+    if (!is_mingw) {
+      sources += [ "win/media_foundation_protection_manager_unittest.cc" ]
+    }
+    if (is_mingw) {
+      libs = [ "mfuuid" ]
+    } else {
+      libs = [
+        "mfuuid.lib",  # For MFMediaType_Video etc
+      ]
+    }
 
     if (media_use_ffmpeg) {
       sources += [ "win/media_foundation_renderer_integration_test.cc" ]

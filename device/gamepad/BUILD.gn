@@ -100,7 +100,11 @@ component("gamepad") {
       "xinput_haptic_gamepad_win.h",
     ]
     deps += [ "//device/base" ]
-    libs = [ "hid.lib" ]
+    if (is_mingw) {
+      libs = [ "hid" ]
+    } else {
+      libs = [ "hid.lib" ]
+    }
   }
 
   if (is_linux || is_chromeos) {

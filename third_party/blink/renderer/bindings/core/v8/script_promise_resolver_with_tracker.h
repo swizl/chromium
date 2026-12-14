@@ -21,8 +21,19 @@ namespace blink {
 
 // Callers should ensure that the ResultEnumType has kOk and kTimedOut as
 // values. This is a sample usage CL: http://crrev.com/c/4053546.
+// clang (GNU driver) honors dllimport on class template instantiations, which
+// would require the vtable to come from blink_core even though only
+// blink_modules instantiates this template with its own result types. Drop the
+// attribute on MinGW so the vtable is emitted in the instantiating DLL.
+#if defined(__MINGW32__)
+#define SCRIPT_PROMISE_RESOLVER_WITH_TRACKER_EXPORT
+#else
+#define SCRIPT_PROMISE_RESOLVER_WITH_TRACKER_EXPORT CORE_EXPORT
+#endif
+
 template <typename ResultEnumType, typename IDLResolvedType>
-class CORE_EXPORT ScriptPromiseResolverWithTracker
+class SCRIPT_PROMISE_RESOLVER_WITH_TRACKER_EXPORT
+    ScriptPromiseResolverWithTracker
     : public GarbageCollected<
           ScriptPromiseResolverWithTracker<ResultEnumType, IDLResolvedType>>,
       public ExecutionContextLifecycleObserver {

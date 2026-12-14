@@ -166,6 +166,13 @@ void IATPatchImpl(HMODULE module,
                   const char* function_name,
                   void* new_function,
                   std::unique_ptr<base::win::IATPatchFunction>& patch) {
+#if defined(__MINGW32__)
+  // MinGW's GCC does not support SEH (__try/__except). Call directly.
+  if (patch->PatchFromModule(module, "kernel32.dll", function_name,
+                             new_function)) {
+    patch.reset();
+  }
+#else
   __try {
     // There is no guarantee that |module| is still loaded at this point.
     if (patch->PatchFromModule(module, "kernel32.dll", function_name,
@@ -180,6 +187,7 @@ void IATPatchImpl(HMODULE module,
     // Leak the patch.
     std::ignore = patch.release();
   }
+#endif
 }
 
 // Performs an IAT interception.

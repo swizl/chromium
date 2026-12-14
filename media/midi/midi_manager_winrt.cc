@@ -2,6 +2,111 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+#if defined(__MINGW32__)
+// mingw patch 2026-11-26: windows.devices.midi.h declares its interfaces with
+// MIDL_INTERFACE("...") which mingw expands to a plain `struct` (rpcndr.h), so
+// the __uuidof() uses inside the header (e.g. RuntimeClass_Windows_Devices_Midi
+// globals) instantiate __mingw_uuidof<T>() without any specialization ->
+// undefined symbol at link. Provide __CRT_UUID_DECL specializations (GUIDs
+// verbatim from the header's MIDL_INTERFACE lines) BEFORE the header is
+// included. Forward declarations suffice: the specialization only names the
+// type as a template parameter.
+#include <guiddef.h>  // defines __mingw_uuidof_s fwd decl + __CRT_UUID_DECL
+namespace ABI {
+namespace Windows {
+namespace Devices {
+namespace Midi {
+struct IMidiChannelPressureMessage;
+struct IMidiChannelPressureMessageFactory;
+struct IMidiControlChangeMessage;
+struct IMidiControlChangeMessageFactory;
+struct IMidiInPort;
+struct IMidiInPortStatics;
+struct IMidiMessage;
+struct IMidiMessageReceivedEventArgs;
+struct IMidiNoteOffMessage;
+struct IMidiNoteOffMessageFactory;
+struct IMidiNoteOnMessage;
+struct IMidiNoteOnMessageFactory;
+struct IMidiOutPort;
+struct IMidiOutPortStatics;
+struct IMidiPitchBendChangeMessage;
+struct IMidiPitchBendChangeMessageFactory;
+struct IMidiPolyphonicKeyPressureMessage;
+struct IMidiPolyphonicKeyPressureMessageFactory;
+struct IMidiProgramChangeMessage;
+struct IMidiProgramChangeMessageFactory;
+struct IMidiSongPositionPointerMessage;
+struct IMidiSongPositionPointerMessageFactory;
+struct IMidiSongSelectMessage;
+struct IMidiSongSelectMessageFactory;
+struct IMidiSynthesizer;
+struct IMidiSynthesizerStatics;
+struct IMidiSystemExclusiveMessageFactory;
+struct IMidiTimeCodeMessage;
+struct IMidiTimeCodeMessageFactory;
+struct MidiInPort;                    // mingw patch 2026-11-26: concrete runtime class used in delegate instantiation
+struct MidiMessageReceivedEventArgs;  // mingw patch 2026-11-26: concrete runtime class used in delegate instantiation
+}  // namespace Midi
+}  // namespace Devices
+}  // namespace Windows
+}  // namespace ABI
+// mingw patch 2026-11-26: forward-declare the Foundation delegate templates
+// (defined in windows.foundation.collections.h) so __CRT_UUID_DECL below can
+// specialize __mingw_uuidof for the instantiated delegate types used via
+// WRL::Callback in this file.
+namespace ABI {
+namespace Windows {
+namespace Foundation {
+template <class TResult>
+struct IAsyncOperationCompletedHandler;
+template <class TSender, class TArgs>
+struct ITypedEventHandler;
+}  // namespace Foundation
+}  // namespace Windows
+}  // namespace ABI
+#ifdef __CRT_UUID_DECL
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiChannelPressureMessage, 0xbe1fa860, 0x62b4, 0x4d52, 0xa3, 0x7e, 0x92, 0xe5, 0x4d, 0x35, 0xb9, 0x09);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiChannelPressureMessageFactory, 0x6218ed2f, 0x2284, 0x412a, 0x94, 0xcf, 0x10, 0xfb, 0x04, 0x84, 0x2c, 0x6c);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiControlChangeMessage, 0xb7e15f83, 0x780d, 0x405f, 0xb7, 0x81, 0x3e, 0x15, 0x98, 0xc9, 0x7f, 0x40);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiControlChangeMessageFactory, 0x2ab14321, 0x956c, 0x46ad, 0x97, 0x52, 0xf8, 0x7f, 0x55, 0x05, 0x2f, 0xe3);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiInPort, 0xd5c1d9db, 0x971a, 0x4eaf, 0xa2, 0x3d, 0xea, 0x19, 0xfe, 0x60, 0x7f, 0xf9);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiInPortStatics, 0x44c439dc, 0x67ff, 0x4a6e, 0x8b, 0xac, 0xfd, 0xb6, 0x61, 0x0c, 0xf2, 0x96);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiMessage, 0x79767945, 0x1094, 0x4283, 0x9b, 0xe0, 0x28, 0x9f, 0xc0, 0xee, 0x83, 0x34);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiMessageReceivedEventArgs, 0x76566e56, 0xf328, 0x4b51, 0x90, 0x7d, 0xb3, 0xa8, 0xce, 0x96, 0xbf, 0x80);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiNoteOffMessage, 0x16fd8af4, 0x198e, 0x4d8f, 0xa6, 0x54, 0xd3, 0x05, 0xa2, 0x93, 0x54, 0x8f);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiNoteOffMessageFactory, 0xa6b240e0, 0xa749, 0x425f, 0x8a, 0xf4, 0xa4, 0xd9, 0x79, 0xcc, 0x15, 0xb5);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiNoteOnMessage, 0xe0224af5, 0x6181, 0x46dd, 0xaf, 0xa2, 0x41, 0x00, 0x04, 0xc0, 0x57, 0xaa);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiNoteOnMessageFactory, 0x9b4280a0, 0x59c1, 0x420e, 0xb5, 0x17, 0x15, 0xa1, 0x0a, 0xa9, 0x60, 0x6b);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiOutPort, 0x931d6d9f, 0x57a2, 0x4a3a, 0xad, 0xb8, 0x46, 0x40, 0x88, 0x6f, 0x66, 0x93);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiOutPortStatics, 0x065cc3e9, 0x0f88, 0x448b, 0x9b, 0x64, 0xa9, 0x58, 0x26, 0xc6, 0x5b, 0x8f);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiPitchBendChangeMessage, 0x29df4cb1, 0x2e9f, 0x4faf, 0x8c, 0x2b, 0x9c, 0xb8, 0x2a, 0x90, 0x79, 0xca);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiPitchBendChangeMessageFactory, 0xf5eedf55, 0xcfc8, 0x4926, 0xb3, 0x0e, 0xa3, 0x62, 0x23, 0x93, 0x30, 0x6c);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiPolyphonicKeyPressureMessage, 0x1f7337fe, 0xace8, 0x48a0, 0x86, 0x8e, 0x7c, 0xdb, 0xf2, 0x0f, 0x04, 0xd6);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiPolyphonicKeyPressureMessageFactory, 0xe98f483e, 0xc4b3, 0x4dd2, 0x91, 0x7c, 0xe3, 0x49, 0x81, 0x5a, 0x1b, 0x3b);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiProgramChangeMessage, 0x9cbb3c78, 0x7a3e, 0x4327, 0xaa, 0x98, 0x20, 0xb8, 0xe4, 0x48, 0x5a, 0xf8);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiProgramChangeMessageFactory, 0xd6b04387, 0x524b, 0x4104, 0x9c, 0x99, 0x65, 0x72, 0xbf, 0xd2, 0xe2, 0x61);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiSongPositionPointerMessage, 0x4ca50c56, 0xec5e, 0x4ae4, 0xa1, 0x15, 0x88, 0xdc, 0x57, 0xcc, 0x2b, 0x79);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiSongPositionPointerMessageFactory, 0x9c00e996, 0xf10b, 0x4fea, 0xb3, 0x95, 0xf5, 0xd6, 0xcf, 0x80, 0xf6, 0x4e);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiSongSelectMessage, 0x49f0f27f, 0x6d83, 0x4741, 0xa5, 0xbf, 0x46, 0x29, 0xf6, 0xbe, 0x97, 0x4f);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiSongSelectMessageFactory, 0x848878e4, 0x8748, 0x4129, 0xa6, 0x6c, 0xa0, 0x54, 0x93, 0xf7, 0x5d, 0xaa);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiSynthesizer, 0xf0da155e, 0xdb90, 0x405f, 0xb8, 0xae, 0x21, 0xd2, 0xe1, 0x7f, 0x2e, 0x45);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiSynthesizerStatics, 0x4224eaa8, 0x6629, 0x4d6b, 0xaa, 0x8f, 0xd4, 0x52, 0x1a, 0x5a, 0x31, 0xce);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiSystemExclusiveMessageFactory, 0x083de222, 0x3b74, 0x4320, 0x9b, 0x42, 0x0c, 0xa8, 0x54, 0x5f, 0x8a, 0x24);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiTimeCodeMessage, 0x0bf7087d, 0xfa63, 0x4a1c, 0x8d, 0xeb, 0xc0, 0xe8, 0x77, 0x96, 0xa6, 0xd7);
+__CRT_UUID_DECL(ABI::Windows::Devices::Midi::IMidiTimeCodeMessageFactory, 0xeb3099c5, 0x771c, 0x40de, 0xb9, 0x61, 0x17, 0x5a, 0x74, 0x89, 0xa8, 0x5e);
+// mingw patch 2026-11-26: delegate template instantiations used by this file
+// via WRL::Callback<ITypedEventHandler<...>> / IAsyncOperationCompletedHandler.
+// GUIDs verbatim from windows.devices.midi.h __declspec(uuid) blocks.
+typedef ABI::Windows::Foundation::IAsyncOperationCompletedHandler<ABI::Windows::Devices::Midi::IMidiOutPort*> __MidiOutPortHandler;
+typedef ABI::Windows::Foundation::IAsyncOperationCompletedHandler<ABI::Windows::Devices::Midi::MidiInPort*> __MidiInPortHandler;
+typedef ABI::Windows::Foundation::ITypedEventHandler<ABI::Windows::Devices::Midi::MidiInPort*, ABI::Windows::Devices::Midi::MidiMessageReceivedEventArgs*> __MidiInPortTypedEventHandler;
+__CRT_UUID_DECL(__MidiOutPortHandler, 0xeed37805, 0x2a49, 0x59b4, 0xb4, 0xd4, 0x11, 0x88, 0xc6, 0x81, 0x91, 0x22);
+__CRT_UUID_DECL(__MidiInPortHandler, 0x6c090fb2, 0x8099, 0x558f, 0x8a, 0x92, 0x9a, 0x8e, 0xa8, 0x06, 0xe6, 0xfb);
+__CRT_UUID_DECL(__MidiInPortTypedEventHandler, 0x50017240, 0xcc39, 0x5775, 0x8a, 0x6b, 0xf6, 0xf2, 0x23, 0x86, 0xbf, 0xca);
+#endif  // __CRT_UUID_DECL
+#endif  // defined(__MINGW32__)
+
 #include "media/midi/midi_manager_winrt.h"
 #include "base/memory/raw_ptr.h"
 

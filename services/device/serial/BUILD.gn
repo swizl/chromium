@@ -12,7 +12,11 @@ if (is_win || ((is_linux || is_chromeos) && use_udev) || is_mac || is_android) {
   config("platform_support") {
     visibility = [ ":serial" ]
     if (is_win) {
-      libs = [ "setupapi.lib" ]
+      if (is_mingw) {
+        libs = [ "setupapi" ]
+      } else {
+        libs = [ "setupapi.lib" ]
+      }
       ldflags = [ "/DELAYLOAD:setupapi.dll" ]
     }
   }

@@ -127,7 +127,20 @@ HRESULT GetLocalFontCollection(mswr::ComPtr<IDWriteFactory3>& factory,
                                IDWriteFontCollection** collection) {
   if (!g_sideloaded_fonts) {
     // Normal path - use the system's font collection with no sideloading.
+#if defined(__MINGW32__)
+    // mingw patch 2026-11-26: mingw's IDWriteFactory3::GetSystemFontCollection
+    // takes (include_downloadable, IDWriteFontCollection1**, check_for_updates)
+    // with no default arguments (unlike the MSVC SDK which defaults to
+    // includeDownloadableFonts=TRUE, checkForUpdates=FALSE). Call it explicitly
+    // and upcast the resulting collection.
+    IDWriteFontCollection1* collection1 = nullptr;
+    HRESULT hr = factory->GetSystemFontCollection(TRUE, &collection1, FALSE);
+    if (SUCCEEDED(hr))
+      *collection = static_cast<IDWriteFontCollection*>(collection1);
+    return hr;
+#else
     return factory->GetSystemFontCollection(collection);
+#endif
   }
   // If sideloading - build a font set with sideloads then add the system font
   // collection.
@@ -152,9 +165,18 @@ HRESULT GetLocalFontCollection(mswr::ComPtr<IDWriteFactory3>& factory,
     }
     for (UINT32 font_index = 0; font_index < n_fonts; ++font_index) {
       mswr::ComPtr<IDWriteFontFaceReference> font_face;
+#if defined(__MINGW32__)
+      // mingw patch 2026-11-26: mingw names the IDWriteFontFile-based overload
+      // CreateFontFaceReference_ (with trailing underscore); the unadorned
+      // name is the path-based 5-arg overload.
+      hr = factory->CreateFontFaceReference_(font_file.Get(), font_index,
+                                             DWRITE_FONT_SIMULATIONS_NONE,
+                                             &font_face);
+#else
       hr = factory->CreateFontFaceReference(font_file.Get(), font_index,
                                             DWRITE_FONT_SIMULATIONS_NONE,
                                             &font_face);
+#endif
       if (!SUCCEEDED(hr)) {
         return hr;
       }

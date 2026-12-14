@@ -102,6 +102,9 @@ BASE_EXPORT void* AlignedCalloc(size_t num_items,
 inline void AlignedFree(void* ptr) {
 #if defined(COMPILER_MSVC)
   _aligned_free(ptr);
+#elif defined(__MINGW32__)
+  // mingw-w64 _aligned_malloc must be paired with _aligned_free.
+  _aligned_free(ptr);
 #else
   free(ptr);
 #endif

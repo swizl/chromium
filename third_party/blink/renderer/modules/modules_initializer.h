@@ -10,7 +10,18 @@
 
 namespace blink {
 
-class MODULES_EXPORT ModulesInitializer : public CoreInitializer {
+// mingw patch: MODULES_EXPORT under clang-as-gcc is a no-op on PE
+// (visibility("default") is ELF-only). Export this class explicitly on mingw
+// so its cross-DLL vtable slots resolve instead of binding to address 0.
+// Plain non-template class - dllexport is safe.
+#if defined(__MINGW32__) && BLINK_MODULES_IMPLEMENTATION
+#define BLINK_MODULES_INITIALIZER_MINGW_EXPORT __attribute__((dllexport))
+#else
+#define BLINK_MODULES_INITIALIZER_MINGW_EXPORT MODULES_EXPORT
+#endif
+
+class BLINK_MODULES_INITIALIZER_MINGW_EXPORT ModulesInitializer
+    : public CoreInitializer {
  public:
   void Initialize() override;
 

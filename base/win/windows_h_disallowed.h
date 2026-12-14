@@ -21,6 +21,12 @@
 // no-include-guard-because-multiply-included
 // NOLINT(build/header_guard)
 
+// mingw patch 2026-11-22: On mingw the SDK headers pull in <windows.h>
+// transitively through base/win/windows_types.h (mingw SDK provides the
+// Windows types instead of the typedef block), so this guard is unachievable
+// here. Make it a no-op for mingw; keep the strict check for MSVC builds.
+#ifndef __MINGW32__
 #if defined(_WINDOWS_)
 #error Windows.h was included unexpectedly. See comment above for details.
 #endif
+#endif  // __MINGW32__

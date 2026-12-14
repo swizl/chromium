@@ -746,9 +746,11 @@ HRESULT MediaFoundationRenderer::CreateMediaEngine(
   RETURN_IF_FAILED(MFCreateAttributes(&creation_attributes, 7));
   RETURN_IF_FAILED(creation_attributes->SetUnknown(
       MF_MEDIA_ENGINE_CALLBACK, mf_media_engine_notify_.Get()));
+#if !defined(__MINGW32__)
   RETURN_IF_FAILED(
       creation_attributes->SetUINT32(MF_MEDIA_ENGINE_CONTENT_PROTECTION_FLAGS,
                                      MF_MEDIA_ENGINE_ENABLE_PROTECTED_CONTENT));
+#endif
   RETURN_IF_FAILED(creation_attributes->SetUINT32(
       MF_MEDIA_ENGINE_AUDIO_CATEGORY, AudioCategory_Media));
   RETURN_IF_FAILED(creation_attributes->SetGUID(
@@ -810,6 +812,12 @@ HRESULT MediaFoundationRenderer::CreateMediaEngine(
   }
 
   // Has encrypted stream.
+#if defined(__MINGW32__)
+  // mingw lacks the WinRT windows.media.protection.h used by
+  // MediaFoundationProtectionManager; encrypted-stream (DRM) rendering is
+  // unsupported, so just set the source and let the media engine handle it.
+  return SetSourceOnMediaEngine();
+#else
   RETURN_IF_FAILED(MakeAndInitialize<MediaFoundationProtectionManager>(
       &content_protection_manager_, task_runner_,
       base::BindRepeating(&MediaFoundationRenderer::OnProtectionManagerWaiting,
@@ -828,6 +836,7 @@ HRESULT MediaFoundationRenderer::CreateMediaEngine(
   DCHECK(cdm_proxy_);
   OnCdmProxyReceived();
   return S_OK;
+#endif
 }
 
 HRESULT MediaFoundationRenderer::SetSourceOnMediaEngine() {
@@ -1082,7 +1091,11 @@ void MediaFoundationRenderer::OnCdmProxyReceived() {
   DVLOG_FUNC(1);
   DCHECK(cdm_proxy_);
 
+#if defined(__MINGW32__)
+  if (!waiting_for_mf_cdm_) {
+#else
   if (!waiting_for_mf_cdm_ || !content_protection_manager_) {
+#endif
     OnError(PIPELINE_ERROR_INVALID_STATE,
             ErrorReason::kCdmProxyReceivedInInvalidState,
             kErrorCdmProxyReceivedInInvalidState);
@@ -1090,7 +1103,9 @@ void MediaFoundationRenderer::OnCdmProxyReceived() {
   }
 
   waiting_for_mf_cdm_ = false;
+#if !defined(__MINGW32__)
   content_protection_manager_->SetCdmProxy(cdm_proxy_);
+#endif
   mf_source_->SetCdmProxy(cdm_proxy_);
 
   HRESULT hr = SetSourceOnMediaEngine();

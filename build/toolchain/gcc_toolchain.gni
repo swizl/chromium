@@ -177,6 +177,15 @@ template("single_gcc_toolchain") {
     } else {
       toolchain_cc_wrapper = cc_wrapper
     }
+
+    # MingW builds produce PE binaries: executables carry the .exe extension,
+    # DLLs have no "lib" prefix and the linker receives different flags.
+    if (defined(toolchain_args.is_mingw)) {
+      toolchain_is_mingw = toolchain_args.is_mingw
+    } else {
+      toolchain_is_mingw = is_mingw
+    }
+
     assert(!(toolchain_cc_wrapper != "" && toolchain_uses_reclient),
            "re-client and cc_wrapper can't be used together.")
 
@@ -285,7 +294,11 @@ template("single_gcc_toolchain") {
     if (defined(invoker.executable_extension)) {
       default_executable_extension = invoker.executable_extension
     } else {
-      default_executable_extension = ""
+      if (toolchain_is_mingw) {
+        default_executable_extension = ".exe"
+      } else {
+        default_executable_extension = ""
+      }
     }
 
     # Bring these into our scope for string interpolation with default values.
@@ -454,16 +467,26 @@ template("single_gcc_toolchain") {
       tocfile = sofile + ".TOC"
 
       soname_flag = ""
-      if (current_os != "aix") {
-        # -soname flag is not available on aix ld
+      if (current_os != "aix" && !toolchain_is_mingw) {
+        # -soname flag is not available on aix ld or the PE linker
         soname_flag = "-Wl,-soname=\"$soname\""
+      }
+
+      # MingW patch: export every symbol from the component DLLs. Qt WebEngine
+      # glue links against Chromium internals that the component boundaries
+      # never expose upstream, so annotation-only export leaves them undefined.
+      # Duplicates against these exports are tolerated by the
+      # -Wl,--allow-multiple-definition flag in rspfile_content below.
+      export_all_symbols_flag = ""
+      if (toolchain_is_mingw) {
+        export_all_symbols_flag = "-Wl,--export-all-symbols"
       }
       if (use_mold_separate_debug_file) {
         main_so_file = sofile
       } else {
         main_so_file = sofile_with_symbols
       }
-      link_command = "$ld -shared $soname_flag {{ldflags}}${extra_ldflags} -o \"$main_so_file\" "
+      link_command = "$ld -shared $soname_flag $export_all_symbols_flag {{ldflags}}${extra_ldflags} -o \"$main_so_file\" "
 
       if (use_mold_separate_debug_file) {
         # TODO(40208899): See if it adding --detach for local builds helps.
@@ -511,6 +534,14 @@ template("single_gcc_toolchain") {
         # --whole-archive, --no-whole-archive flags are not available on the aix
         # ld.
         rspfile_content = "{{inputs}} {{solibs}} {{libs}}"
+      } else if (toolchain_is_mingw) {
+        # On Windows {{solibs}} are raw .dll files. lld treats every export of
+        # such a DLL as a definition, which clashes with the same symbols
+        # compiled locally into this target (e.g. generated mojom code that is
+        # also exported by blink_common.dll). MSVC avoids this because it links
+        # per-symbol import libraries; allow the duplicate here so the local
+        # definition (listed first) wins, like MSVC does.
+        rspfile_content = "-Wl,--allow-multiple-definition -Wl,--whole-archive {{inputs}} -Wl,--no-whole-archive {{solibs}} {{libs}}"
       } else {
         rspfile_content = "-Wl,--whole-archive {{inputs}} {{solibs}} -Wl,--no-whole-archive {{libs}}"
       }
@@ -524,7 +555,11 @@ template("single_gcc_toolchain") {
 
       default_output_dir = "{{root_out_dir}}${default_shlib_subdir}"
 
-      output_prefix = "lib"
+      if (toolchain_is_mingw) {
+        output_prefix = ""
+      } else {
+        output_prefix = "lib"
+      }
 
       # Since the above commands only updates the .TOC file when it changes, ask
       # Ninja to check if the timestamp actually changed to know if downstream
@@ -571,7 +606,9 @@ template("single_gcc_toolchain") {
       if (current_os != "aix") {
         # -soname, --whole-archive, --no-whole-archive flags are not available
         # on aix ld
-        soname_flag = "-Wl,-soname=\"$soname\""
+        if (!toolchain_is_mingw) {
+          soname_flag = "-Wl,-soname=\"$soname\""
+        }
         whole_archive_flag = "-Wl,--whole-archive"
         no_whole_archive_flag = "-Wl,--no-whole-archive"
       }
@@ -606,7 +643,12 @@ template("single_gcc_toolchain") {
       link_wrapper =
           rebase_path("//build/toolchain/gcc_link_wrapper.py", root_build_dir)
       command = "\"$python_path\" \"$link_wrapper\" --output=\"$sofile\"$strip_switch$map_switch -- $link_command"
-      rspfile_content = "$whole_archive_flag {{inputs}} {{solibs}} $no_whole_archive_flag {{libs}} {{rlibs}}"
+      if (toolchain_is_mingw) {
+        # {{solibs}} are raw .dll files on Windows; see the solink rule above.
+        rspfile_content = "-Wl,--allow-multiple-definition $whole_archive_flag {{inputs}} $no_whole_archive_flag {{solibs}} {{libs}} {{rlibs}}"
+      } else {
+        rspfile_content = "$whole_archive_flag {{inputs}} {{solibs}} $no_whole_archive_flag {{libs}} {{rlibs}}"
+      }
 
       description = "SOLINK_MODULE $sofile"
 
@@ -975,7 +1017,10 @@ template("gcc_system_allocator_toolchain") {
       # Disable component build so that we can copy the exes to the
       # root_build_dir and support the default_toolchain redirection on Windows.
       # See also the comment in //build/symlink.gni.
-      is_component_build = false
+      # is_mingw keeps the args.gn value to allow component (thin DLL) builds.
+      if (!is_mingw) {
+        is_component_build = false
+      }
 
       # Only one toolchain can be configured with MSAN support with our current
       # GN setup, or they all try to make the instrumented libraries and

@@ -16,7 +16,11 @@
 #define CRASHPAD_COMPAT_WIN_WINTERNL_H_
 
 // include_next <winternl.h>
+#if defined(__MINGW32__)
+#include_next <winternl.h>
+#else
 #include <../um/winternl.h>
+#endif
 
 // 10.0.16299.0 SDK
 

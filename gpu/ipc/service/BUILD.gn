@@ -106,11 +106,19 @@ component("service") {
         "dawn_texture_solid_color_pool.h",
       ]
     }
-    libs += [
-      "d3d11.lib",
-      "dcomp.lib",
-      "dxguid.lib",
-    ]
+    if (is_mingw) {
+      libs += [
+        "d3d11",
+        "dcomp",
+        "dxguid",
+      ]
+    } else {
+      libs += [
+        "d3d11.lib",
+        "dcomp.lib",
+        "dxguid.lib",
+      ]
+    }
 
     if (enable_ml_internal) {
       deps += [ "//services/webnn/public/mojom:features" ]

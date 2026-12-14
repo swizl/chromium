@@ -116,7 +116,11 @@ source_set("decompress") {
     "src/lib/decompress/zstd_decompress_block.h",
     "src/lib/decompress/zstd_decompress_internal.h",
   ]
-  if (current_cpu == "x64" && !is_win) {
+  # mingw reports is_win=true but uses clang/gcc (GNU driver) which supports
+  # the x86 asm backend (ZSTD_ENABLE_ASM_X86_64_BMI2 gets enabled and the C
+  # code references these asm loop symbols); MSVC is the only one that can't
+  # assemble .S so it stays excluded.
+  if (current_cpu == "x64" && (!is_win || is_mingw)) {
     sources += [ "src/lib/decompress/huf_decompress_amd64.S" ]
   }
   configs -= [

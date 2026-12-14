@@ -9,7 +9,9 @@ import("//build/config/compiler/compiler.gni")
 import("//build/config/rust.gni")
 import("//build/config/sanitizers/sanitizers.gni")
 import("//build/config/win/control_flow_guard.gni")
-import("//build/config/win/visual_studio_version.gni")
+if (is_win && !is_mingw && !is_robolectric) {
+  import("//build/config/win/visual_studio_version.gni")
+}
 import("//build/timestamp.gni")
 import("//build/toolchain/rbe.gni")
 import("//build/toolchain/toolchain.gni")
@@ -337,15 +339,17 @@ config("sdk_link") {
 # targets who want different library configurations can remove this and specify
 # their own.
 config("common_linker_setup") {
-  ldflags = [
-    "/FIXED:NO",
-    "/ignore:4199",
-    "/ignore:4221",
-    "/NXCOMPAT",
-    "/DYNAMICBASE",
-  ]
+  if (!is_mingw) {
+    ldflags = [
+      "/FIXED:NO",
+      "/ignore:4199",
+      "/ignore:4221",
+      "/NXCOMPAT",
+      "/DYNAMICBASE",
+    ]
+  }
 
-  if (win_linker_timing) {
+  if (win_linker_timing && !is_mingw) {
     ldflags += [
       "/time",
       "/verbose:incr",
@@ -359,12 +363,12 @@ config("default_cfg_compiler") {
   # with CFG enabled, such as system libraries.
   # The CFG guards are only emitted if |win_enable_cfg_guards| is enabled.
   if (win_enable_cfg_guards) {
-    if (is_clang) {
+    if (is_clang && !is_mingw) {
       cflags = [ "/guard:cf" ]
     }
     rustflags = [ "-Ccontrol-flow-guard" ]
   } else {
-    if (is_clang) {
+    if (is_clang && !is_mingw) {
       cflags = [ "/guard:cf,nochecks" ]
     }
     rustflags = [ "-Ccontrol-flow-guard=nochecks" ]
@@ -391,7 +395,7 @@ config("cfi_linker") {
   # ASan and CFG leads to slow process startup. Chromium's test runner uses
   # lots of child processes, so this means things are really slow. Disable CFG
   # for now. https://crbug.com/846966
-  if (!is_debug && !is_asan) {
+  if (!is_debug && !is_asan && !is_mingw) {
     # Turn on CFG bitmap generation and CFG load config.
     ldflags = [ "/guard:cf" ]
   }
@@ -488,7 +492,9 @@ config("delayloads_except_dbghelp") {
 # Production binaries should use this config.
 config("delayloads") {
   configs = [ ":delayloads_except_dbghelp" ]
-  ldflags = [ "/DELAYLOAD:dbghelp.dll" ]
+  if (!is_mingw) {
+    ldflags = [ "/DELAYLOAD:dbghelp.dll" ]
+  }
 }
 
 # This config should also be used for any test binary whose goal is to run
@@ -500,12 +506,14 @@ config("delayloads_for_tests") {
 # This config (along with `:delayloads`) applies to chrome.exe & chrome_elf.dll.
 # Entries should not appear in both configs.
 config("delayloads_not_for_child_dll") {
-  ldflags = [
-    "/DELAYLOAD:crypt32.dll",
-    "/DELAYLOAD:dwrite.dll",
-    "/DELAYLOAD:winmm.dll",
-    "/DELAYLOAD:ws2_32.dll",
-  ]
+  if (!is_mingw) {
+    ldflags = [
+      "/DELAYLOAD:crypt32.dll",
+      "/DELAYLOAD:dwrite.dll",
+      "/DELAYLOAD:winmm.dll",
+      "/DELAYLOAD:ws2_32.dll",
+    ]
+  }
 }
 
 # ACLs are placed on the filesystem in order to allow chrome to launch
@@ -513,12 +521,14 @@ config("delayloads_not_for_child_dll") {
 group("maybe_set_appcontainer_acls") {
   # Exclude setting ACLs when build is not happening on chromium, or with a
   # different toolchain.
-  if (build_with_chromium && current_cpu == target_cpu && host_os == "win") {
+  if (build_with_chromium && current_cpu == target_cpu && host_os == "win" &&
+      !is_mingw) {
     deps = [ ":set_appcontainer_acls" ]
   }
 }
 
-if (build_with_chromium && current_cpu == target_cpu && host_os == "win") {
+if (build_with_chromium && current_cpu == target_cpu && host_os == "win" &&
+    !is_mingw) {
   action("set_appcontainer_acls") {
     script = "//build/win/set_appcontainer_acls.py"
     stamp_file = "$target_out_dir/acls.stamp"
@@ -654,14 +664,30 @@ config("static_crt") {
 # This is appended to the subsystem to specify a minimum version.
 # The number after the comma is the minimum required OS version.
 # Set to 10.0 since we only support >= Win10 since M110.
-subsystem_version_suffix = ",10.0"
+if (is_mingw) {
+  if (current_cpu == "x64") {
+    subsystem_version_suffix = "5.02"
+  } else {
+    subsystem_version_suffix = "10.0"
+  }
+} else {
+  subsystem_version_suffix = ",10.0"
+}
 
 config("console") {
-  ldflags = [ "/SUBSYSTEM:CONSOLE$subsystem_version_suffix" ]
+  if (is_mingw) {
+    ldflags = [ "-Wl,--subsystem,console:$subsystem_version_suffix" ]
+  } else {
+    ldflags = [ "/SUBSYSTEM:CONSOLE$subsystem_version_suffix" ]
+  }
 }
 
 config("windowed") {
-  ldflags = [ "/SUBSYSTEM:WINDOWS$subsystem_version_suffix" ]
+  if (is_mingw) {
+    ldflags = [ "-Wl,--subsystem,windows:$subsystem_version_suffix" ]
+  } else {
+    ldflags = [ "/SUBSYSTEM:WINDOWS$subsystem_version_suffix" ]
+  }
 }
 
 # Incremental linking ----------------------------------------------------------
@@ -671,23 +697,27 @@ config("default_incremental_linking") {
   # Enable incremental linking for debug builds and all component builds - any
   # builds where performance is not job one.
   # TODO(thakis): Always turn this on with lld, no reason not to.
-  if (is_debug || is_component_build) {
-    ldflags = [ "/INCREMENTAL" ]
-    if (use_lld) {
-      # lld doesn't use ilk files and doesn't really have an incremental link
-      # mode; the only effect of the flag is that the .lib file timestamp isn't
-      # updated if the .lib doesn't change.
-      # TODO(thakis): Why pass /OPT:NOREF for lld, but not otherwise?
-      # TODO(thakis): /INCREMENTAL is on by default in link.exe, but not in
-      # lld.
-      ldflags += [ "/OPT:NOREF" ]
+  # For mingw, the MSVC-only /INCREMENTAL /OPT:NOREF /OPT:NOICF options would
+  # be treated as file paths by the GNU driver, so skip them.
+  if (!is_mingw) {
+    if (is_debug || is_component_build) {
+      ldflags = [ "/INCREMENTAL" ]
+      if (use_lld) {
+        # lld doesn't use ilk files and doesn't really have an incremental link
+        # mode; the only effect of the flag is that the .lib file timestamp isn't
+        # updated if the .lib doesn't change.
+        # TODO(thakis): Why pass /OPT:NOREF for lld, but not otherwise?
+        # TODO(thakis): /INCREMENTAL is on by default in link.exe, but not in
+        # lld.
+        ldflags += [ "/OPT:NOREF" ]
 
-      # TODO(crbug.com/40267564): Mixing incrememntal and icf produces an error
-      # in lld-link.
-      ldflags += [ "/OPT:NOICF" ]
+        # TODO(crbug.com/40267564): Mixing incrememntal and icf produces an error
+        # in lld-link.
+        ldflags += [ "/OPT:NOICF" ]
+      }
+    } else {
+      ldflags = [ "/INCREMENTAL:NO" ]
     }
-  } else {
-    ldflags = [ "/INCREMENTAL:NO" ]
   }
 }
 

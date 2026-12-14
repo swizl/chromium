@@ -8,7 +8,9 @@
 
 #include <shobjidl.h>
 
+#if !defined(__MINGW32__)
 #include <coml2api.h>
+#endif
 #include <objidl.h>
 #include <shlobj.h>
 #include <stdint.h>

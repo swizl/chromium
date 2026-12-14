@@ -306,27 +306,41 @@ component("gpu") {
       "//third_party/libvpx:libvpxrc",
       "//ui/display",
     ]
-    libs += [
-      "d3d9.lib",
-      "d3d11.lib",
-      "d3d12.lib",
-      "dxgi.lib",
-      "dxva2.lib",
-      "dxgi.lib",
-      "strmiids.lib",
-      "mf.lib",
-      "mfplat.lib",
-      "mfuuid.lib",
-    ]
-    ldflags += [
-      "/DELAYLOAD:d3d9.dll",
-      "/DELAYLOAD:d3d11.dll",
-      "/DELAYLOAD:d3d12.dll",
-      "/DELAYLOAD:dxva2.dll",
-      "/DELAYLOAD:dxgi.dll",
-      "/DELAYLOAD:mf.dll",
-      "/DELAYLOAD:mfplat.dll",
-    ]
+    if (is_mingw) {
+      libs += [
+        "d3d9",
+        "d3d11",
+        "d3d12",
+        "dxgi",
+        "dxva2",
+        "strmiids",
+        "mf",
+        "mfplat",
+        "mfuuid",
+      ]
+    } else {
+      libs += [
+        "d3d9.lib",
+        "d3d11.lib",
+        "d3d12.lib",
+        "dxgi.lib",
+        "dxva2.lib",
+        "dxgi.lib",
+        "strmiids.lib",
+        "mf.lib",
+        "mfplat.lib",
+        "mfuuid.lib",
+      ]
+      ldflags += [
+        "/DELAYLOAD:d3d9.dll",
+        "/DELAYLOAD:d3d11.dll",
+        "/DELAYLOAD:d3d12.dll",
+        "/DELAYLOAD:dxva2.dll",
+        "/DELAYLOAD:dxgi.dll",
+        "/DELAYLOAD:mf.dll",
+        "/DELAYLOAD:mfplat.dll",
+      ]
+    }
   }
 
   if (use_ozone) {
@@ -704,10 +718,14 @@ source_set("unit_tests") {
       "windows/supported_profile_helpers_unittest.cc",
     ]
     deps += [ "//gpu:test_support" ]
-    libs = [
-      "dxguid.lib",
-      "d3d12.lib",
-    ]
+    if (is_mingw) {
+      libs = [ "dxguid", "d3d12" ]
+    } else {
+      libs = [
+        "dxguid.lib",
+        "d3d12.lib",
+      ]
+    }
 
     if (enable_hevc_parser_and_hw_decoder) {
       sources += [ "windows/d3d12_video_encode_h265_delegate_unittest.cc" ]

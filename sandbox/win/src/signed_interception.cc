@@ -68,8 +68,14 @@ bool CheckForConstantHandle(PHANDLE section_handle,
   }
 
   CountedParameterSet<NameBased> params;
+#if defined(__MINGW32__)
+  // mingw patch: mingw-w64's winternl.h names this field Name.
+  std::wstring_view object_name =
+      base::win::UnicodeStringToView(path->Name);
+#else
   std::wstring_view object_name =
       base::win::UnicodeStringToView(path->ObjectName);
+#endif  // defined(__MINGW32__)
   params[NameBased::NAME] = ParamPickerMake(object_name);
 
   auto handle = QueryReturnConst(IpcTag::NTCREATESECTION, params.GetBase());

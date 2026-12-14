@@ -32,6 +32,7 @@ namespace win {
 }  // namespace win
 }  // namespace base
 
+#if !defined(__MINGW32__)
 #include <atldef.h>
 
 // atldef.h mistakenly leaves out the declaration of this function when
@@ -39,5 +40,6 @@ namespace win {
 namespace ATL {
 ATL_NOINLINE __declspec(noreturn) inline void WINAPI AtlThrowLastWin32();
 }
+#endif  // !defined(__MINGW32__)
 
 #endif  // BASE_WIN_ATL_THROW_H_

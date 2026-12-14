@@ -150,7 +150,7 @@ config("release") {
 
 # This config defines the default libraries applied to all targets.
 config("default_libs") {
-  if (is_win) {
+  if (is_win && !is_mingw) {
     # TODO(brettw) this list of defaults should probably be smaller, and
     # instead the targets that use the less common ones (e.g. wininet or
     # winspool) should include those explicitly.
@@ -194,6 +194,38 @@ config("default_libs") {
         "ole32.lib",
       ]
     }
+  } else if (is_mingw) {
+    # MSVC links these system libraries by default (see the is_win branch
+    # above); mingw has no ".lib" suffix and no delayload support, so link the
+    # same libraries by bare name instead. (kernel32/ole32 are the non-UWP
+    # extras from the MSVC branch.)
+    libs = [
+      "advapi32",
+      "comdlg32",
+      "dbghelp",
+      "dnsapi",
+      "gdi32",
+      "msimg32",
+      "odbc32",
+      "odbccp32",
+      "oleaut32",
+      "shell32",
+      "shlwapi",
+      "user32",
+      "usp10",
+      "uuid",
+      "version",
+      "wininet",
+      "winmm",
+      "winspool",
+      "ws2_32",
+      "kernel32",
+      "ole32",
+      # WPD_* device GUIDs used by the Windows Portable Devices integration.
+      # MSVC gets these from portabledeviceguids.lib listed by individual
+      # targets; list it here for the mingw toolchain.
+      "portabledeviceguids",
+    ]
   } else if (is_android) {
     libs = [
       "dl",
@@ -333,7 +365,7 @@ if (is_win) {
 config("executable_config") {
   configs = []
 
-  if (is_win) {
+  if (is_win && !is_mingw) {
     configs += _windows_linker_configs
   } else if (is_mac) {
     configs += [ "//build/config/mac:mac_dynamic_flags" ]

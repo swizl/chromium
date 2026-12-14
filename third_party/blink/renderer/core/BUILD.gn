@@ -1472,7 +1472,7 @@ target(core_generated_target_type, "core_generated") {
     defines += [ "USING_V8_SHARED" ]
   }
 
-  if (is_win) {
+  if (is_win && !is_mingw) {  # mingw patch 2026-11-21: MSVC /wd flags crash clang GNU.
     cflags += [
       # In generated bindings code: "switch contains default but no case".
       # 4701 and 4702 are disabled because of issues in Bison-generated

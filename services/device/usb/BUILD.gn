@@ -81,12 +81,21 @@ static_library("usb") {
       "usb_service_win.h",
     ]
 
-    libs = [
-      "advapi32.lib",
-      "ole32.lib",
-      "setupapi.lib",
-      "winusb.lib",
-    ]
+    if (is_mingw) {
+      libs = [
+        "advapi32",
+        "ole32",
+        "setupapi",
+        "winusb",
+      ]
+    } else {
+      libs = [
+        "advapi32.lib",
+        "ole32.lib",
+        "setupapi.lib",
+        "winusb.lib",
+      ]
+    }
 
     deps += [ "//third_party/re2" ]
   }

@@ -36,7 +36,7 @@ config("opus_private_config") {
 
   cflags = []
 
-  if (is_win) {
+  if (is_win && !is_mingw) {
     defines += [ "inline=__inline" ]
 
     cflags += [
@@ -157,7 +157,7 @@ if (use_opus_x86_optimization) {
       ":opus_config",
     ]
 
-    if (!is_win || is_clang) {
+    if (!is_win || is_clang || is_mingw) {
       cflags = [ "-msse4.1" ]
     }
   }

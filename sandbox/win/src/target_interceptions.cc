@@ -54,6 +54,12 @@ TargetNtMapViewOfSection(NtMapViewOfSectionFunction orig_MapViewOfSection,
       // _strnicmp below may hit read access violations for some sections. We
       // find what looks like a valid export directory for a PE module but the
       // pointer to the module name will be pointing to invalid memory.
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
       __try {
         if (ansi_module_name && (UNSAFE_TODO(GetNtExports()->_strnicmp)(
                                      ansi_module_name, KERNEL32_DLL_NAME,
@@ -62,6 +68,10 @@ TargetNtMapViewOfSection(NtMapViewOfSectionFunction orig_MapViewOfSection,
         }
       } __except (EXCEPTION_EXECUTE_HANDLER) {
       }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
     }
 
     // Assume the heap may not be initialized before kernel32 loads, which is

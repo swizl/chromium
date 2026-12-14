@@ -151,11 +151,19 @@ component("midi") {
       "midi_manager_winrt.h",
     ]
 
-    libs += [ "setupapi.lib" ]
+    if (is_mingw) {
+      libs += [ "setupapi" ]
+    } else {
+      libs += [ "setupapi.lib" ]
+    }
 
     # This library is included in base in static builds.
     if (is_component_build) {
-      libs += [ "cfgmgr32.lib" ]
+      if (is_mingw) {
+        libs += [ "cfgmgr32" ]
+      } else {
+        libs += [ "cfgmgr32.lib" ]
+      }
     }
   }
 

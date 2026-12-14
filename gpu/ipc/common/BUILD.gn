@@ -60,10 +60,17 @@ source_set("ipc_common_sources") {
       "dxgi_helpers.cc",
       "dxgi_helpers.h",
     ]
-    libs = [
-      "d3d11.lib",
-      "dxguid.lib",
-    ]
+    if (is_mingw) {
+      libs = [
+        "d3d11",
+        "dxguid",
+      ]
+    } else {
+      libs = [
+        "d3d11.lib",
+        "dxguid.lib",
+      ]
+    }
   }
   if (is_android) {
     visibility += [ "//media/gpu" ]

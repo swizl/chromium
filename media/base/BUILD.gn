@@ -733,10 +733,14 @@ source_set("unit_tests") {
       "//media",
       "//ui/events:test_support",
     ]
-    libs = [
-      "d3d11.lib",
-      "mfplat.lib",
-    ]
+    if (is_mingw) {
+      libs = [ "d3d11", "mfplat" ]
+    } else {
+      libs = [
+        "d3d11.lib",
+        "mfplat.lib",
+      ]
+    }
   }
 
   if (is_castos) {

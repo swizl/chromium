@@ -2,12 +2,106 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+#if defined(__MINGW32__)
+// mingw patch 2026-11-25: mingw-w64's windows.foundation.h /
+// windows.foundation.collections.h already provide the ABI template
+// instantiations (IAsyncOperation<bool>, IIterator<HSTRING*>, IReference<...>,
+// etc.), so predefine the SDK guard macros BEFORE any header that pulls in
+// windows.media.control.h (system_media_controls_win.h includes it) to make
+// the copied SDK-style windows.media.control.h skip its duplicate definitions.
+#define DEF___FIAsyncOperation_1_boolean_USE 1
+#define DEF___FIAsyncOperationCompletedHandler_1_boolean_USE 1
+#define DEF___FIIterator_1_HSTRING_USE 1
+#define DEF___FIIterable_1_HSTRING_USE 1
+#define DEF___FIVectorView_1_HSTRING_USE 1
+#define DEF___FIReference_1_boolean_USE 1
+#define DEF___FIReference_1_Windows__CMedia__CMediaPlaybackAutoRepeatMode_USE 1
+// mingw provides IReference<MediaPlaybackAutoRepeatMode> under the unprefixed
+// macro __FIReference_1_MediaPlaybackAutoRepeatMode; alias the SDK header's
+// prefixed name to it (the SDK header references the prefixed name at use
+// sites, e.g. get_AutoRepeatMode).
+#ifndef __FIReference_1_Windows__CMedia__CMediaPlaybackAutoRepeatMode
+#define __FIReference_1_Windows__CMedia__CMediaPlaybackAutoRepeatMode __FIReference_1_MediaPlaybackAutoRepeatMode
+#endif
+// NOTE: SDK-specific specializations (Session/SessionManager/SessionMediaProperties,
+// the *ChangedEventArgs TypedEventHandlers, MediaPlaybackType IReference) are NOT
+// provided by mingw -- their guard macros must NOT be predefined here, so the SDK
+// header defines them itself.
+#endif
+
+#if defined(__MINGW32__)
+// mingw patch 2026-11-25: the copied SDK-style windows.media.control.h
+// declares its interfaces with MIDL_INTERFACE("...") which mingw expands to a
+// plain `struct` (rpcndr.h), so the __uuidof() uses inside the SDK header
+// (e.g. IID_ICurrentSessionChangedEventArgs = __uuidof(...)) instantiate
+// __mingw_uuidof<T>() without any specialization -> undefined symbol at link.
+// Provide __CRT_UUID_DECL specializations (GUIDs verbatim from the header's
+// MIDL_INTERFACE lines) BEFORE the header is included. Forward declarations
+// suffice: the specialization only names the type as a template parameter.
+#include <guiddef.h>  // defines GUID + __mingw_uuidof_s template fwd-decl; __CRT_UUID_DECL (in _mingw.h) needs both
+namespace ABI {
+namespace Windows {
+namespace Media {
+namespace Control {
+struct ICurrentSessionChangedEventArgs;
+struct IGlobalSystemMediaTransportControlsSession;
+struct IGlobalSystemMediaTransportControlsSessionManager;
+struct IGlobalSystemMediaTransportControlsSessionManagerStatics;
+struct IGlobalSystemMediaTransportControlsSessionMediaProperties;
+struct IGlobalSystemMediaTransportControlsSessionPlaybackControls;
+struct IGlobalSystemMediaTransportControlsSessionPlaybackInfo;
+struct IGlobalSystemMediaTransportControlsSessionTimelineProperties;
+struct IMediaPropertiesChangedEventArgs;
+struct IPlaybackInfoChangedEventArgs;
+struct ISessionsChangedEventArgs;
+struct ITimelinePropertiesChangedEventArgs;
+}  // namespace Control
+}  // namespace Media
+}  // namespace Windows
+}  // namespace ABI
+#ifdef __CRT_UUID_DECL
+__CRT_UUID_DECL(ABI::Windows::Media::Control::ICurrentSessionChangedEventArgs, 0x6969cb39, 0x0bfa, 0x5fe0, 0x8d, 0x73, 0x09, 0xcc, 0x5e, 0x54, 0x08, 0xe1)
+__CRT_UUID_DECL(ABI::Windows::Media::Control::IGlobalSystemMediaTransportControlsSession, 0x7148c835, 0x9b14, 0x5ae2, 0xab, 0x85, 0xdc, 0x9b, 0x1c, 0x14, 0xe1, 0xa8)
+__CRT_UUID_DECL(ABI::Windows::Media::Control::IGlobalSystemMediaTransportControlsSessionManager, 0xcace8eac, 0xe86e, 0x504a, 0xab, 0x31, 0x5f, 0xf8, 0xff, 0x1b, 0xce, 0x49)
+__CRT_UUID_DECL(ABI::Windows::Media::Control::IGlobalSystemMediaTransportControlsSessionManagerStatics, 0x2050c4ee, 0x11a0, 0x57de, 0xae, 0xd7, 0xc9, 0x7c, 0x70, 0x33, 0x82, 0x45)
+__CRT_UUID_DECL(ABI::Windows::Media::Control::IGlobalSystemMediaTransportControlsSessionMediaProperties, 0x68856cf6, 0xadb4, 0x54b2, 0xac, 0x16, 0x05, 0x83, 0x79, 0x07, 0xac, 0xb6)
+__CRT_UUID_DECL(ABI::Windows::Media::Control::IGlobalSystemMediaTransportControlsSessionPlaybackControls, 0x6501a3e6, 0xbc7a, 0x503a, 0xbb, 0x1b, 0x68, 0xf1, 0x58, 0xf3, 0xfb, 0x03)
+__CRT_UUID_DECL(ABI::Windows::Media::Control::IGlobalSystemMediaTransportControlsSessionPlaybackInfo, 0x94b4b6cf, 0xe8ba, 0x51ad, 0x87, 0xa7, 0xc1, 0x0a, 0xde, 0x10, 0x61, 0x27)
+__CRT_UUID_DECL(ABI::Windows::Media::Control::IGlobalSystemMediaTransportControlsSessionTimelineProperties, 0xede34136, 0x6f25, 0x588d, 0x8e, 0xcf, 0xea, 0x5b, 0x67, 0x35, 0xaa, 0xa5)
+__CRT_UUID_DECL(ABI::Windows::Media::Control::IMediaPropertiesChangedEventArgs, 0x7d3741cb, 0xadf0, 0x5cef, 0x91, 0xba, 0xcf, 0xab, 0xcd, 0xd7, 0x76, 0x78)
+__CRT_UUID_DECL(ABI::Windows::Media::Control::IPlaybackInfoChangedEventArgs, 0x786756c2, 0xbc0d, 0x50a5, 0x88, 0x07, 0x05, 0x42, 0x91, 0xfe, 0xf1, 0x39)
+__CRT_UUID_DECL(ABI::Windows::Media::Control::ISessionsChangedEventArgs, 0xbbf0cd32, 0x42c4, 0x5a58, 0xb3, 0x17, 0xf3, 0x4b, 0xbf, 0xbd, 0x26, 0xe0)
+__CRT_UUID_DECL(ABI::Windows::Media::Control::ITimelinePropertiesChangedEventArgs, 0x29033a2f, 0xc923, 0x5a77, 0xbc, 0xaf, 0x05, 0x5f, 0xf4, 0x15, 0xad, 0x32)
+#endif  // __CRT_UUID_DECL
+#endif  // __MINGW32__
+
 #include "components/system_media_controls/win/system_media_controls_win.h"
 
 #include <systemmediatransportcontrolsinterop.h>
 #include <windows.media.control.h>
 #include <wrl/client.h>
 #include <wrl/event.h>
+
+#if defined(__MINGW32__)
+// mingw patch 2026-11-25: mingw-w64 declares AsyncStatus and the IAsyncInfo
+// interface in the global namespace (asyncinfo.h), while Chromium code uses
+// the ABI::Windows::Foundation qualifier. Re-expose them there.
+namespace ABI {
+namespace Windows {
+namespace Foundation {
+using AsyncStatus = ::AsyncStatus;
+using IAsyncInfo = ::IAsyncInfo;
+}  // namespace Foundation
+}  // namespace Windows
+}  // namespace ABI
+
+// mingw patch 2026-12-01: mingw-w64 only declares IID_IAsyncInfo in
+// asyncinfo.h and none of its import libraries defines it, so provide the
+// definition here.
+extern "C" const IID IID_IAsyncInfo = {
+    0x00000036, 0x0000, 0x0000,
+    {0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46}};
+#endif
 
 #include <memory>
 #include <string>

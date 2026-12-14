@@ -290,11 +290,20 @@ component("base") {
       "win/window_event_target.cc",
       "win/window_event_target.h",
     ]
-    ldflags = [ "/DELAYLOAD:dwmapi.dll" ]
-    libs += [
-      "dwmapi.lib",
-      "wtsapi32.lib",
-    ]
+    if (!is_mingw) {
+      ldflags = [ "/DELAYLOAD:dwmapi.dll" ]
+    }
+    if (is_mingw) {
+      libs += [
+        "dwmapi",
+        "wtsapi32",
+      ]
+    } else {
+      libs += [
+        "dwmapi.lib",
+        "wtsapi32.lib",
+      ]
+    }
   }
 
   if (is_mac) {
@@ -589,7 +598,7 @@ component("base") {
     public_deps += [ "//ui/base/glib" ]
   }
 
-  if (is_chromeos || (use_aura && is_linux) || is_fuchsia) {
+  if (is_chromeos || (use_aura && is_linux) || is_fuchsia || is_mingw) {
     sources += [
       "dragdrop/os_exchange_data_provider_non_backed.cc",
       "dragdrop/os_exchange_data_provider_non_backed.h",

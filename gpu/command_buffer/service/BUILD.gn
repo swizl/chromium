@@ -102,10 +102,12 @@ if (is_win) {
   config("service_win_linker_flags") {
     # This is in a separate config so the flags can be applied to dependents.
     # ldflags in GN aren't automatically inherited.
-    ldflags = [
-      # Linking with OneCore.lib causes the following dlls to load.
-      "/DELAYLOAD:api-ms-win-core-handle-l1-1-0.dll",
-    ]
+    if (!is_mingw) {
+      ldflags = [
+        # Linking with OneCore.lib causes the following dlls to load.
+        "/DELAYLOAD:api-ms-win-core-handle-l1-1-0.dll",
+      ]
+    }
   }
 }
 
@@ -658,12 +660,21 @@ target(link_target_type, "gles2_sources") {
       "shared_image/dxgi_swap_chain_image_representation.cc",
       "shared_image/dxgi_swap_chain_image_representation.h",
     ]
-    libs = [
-      "d3d11.lib",
-      "d3d12.lib",
-      "dxguid.lib",
-      "onecore.lib",
-    ]
+    if (is_mingw) {
+      libs = [
+        "d3d11",
+        "d3d12",
+        "dxguid",
+        "onecore",
+      ]
+    } else {
+      libs = [
+        "d3d11.lib",
+        "d3d12.lib",
+        "dxguid.lib",
+        "onecore.lib",
+      ]
+    }
     all_dependent_configs = [ ":service_win_linker_flags" ]
   }
 }

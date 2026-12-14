@@ -24,7 +24,8 @@
 #include "absl/base/internal/raw_logging.h"
 #include "absl/base/internal/spinlock.h"
 
-#if ABSL_THREAD_IDENTITY_MODE != ABSL_THREAD_IDENTITY_MODE_USE_CPP11
+#if ABSL_THREAD_IDENTITY_MODE != ABSL_THREAD_IDENTITY_MODE_USE_CPP11 || \
+    defined(__MINGW32__)
 #include <pthread.h>
 #ifndef __wasi__
 // WASI does not provide this header, either way we disable use

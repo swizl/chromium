@@ -4,6 +4,14 @@
 
 #include "media/capture/video/win/video_capture_device_mf_win.h"
 
+// <ks.h> (pulled in by the header above) defines GUID_NULL as a macro that
+// expands to __uuidof(struct GUID_NULL), which breaks <cguid.h>'s
+// `extern const IID GUID_NULL;` declaration. Undefine it so the IID
+// declaration is parsed normally; later uses resolve to the IID itself.
+#ifdef GUID_NULL
+#undef GUID_NULL
+#endif
+#include <cguid.h>
 #include <d3d11.h>
 #include <d3d11_4.h>
 #include <ks.h>

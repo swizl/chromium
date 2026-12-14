@@ -253,10 +253,14 @@ component("platform") {
 
       deps += [ "//base/tracing/protos:chrome_track_event_zero" ]
 
-      libs = [
-        "oleacc.lib",
-        "uiautomationcore.lib",
-      ]
+      if (is_mingw) {
+        libs = [ "oleacc", "uiautomationcore" ]
+      } else {
+        libs = [
+          "oleacc.lib",
+          "uiautomationcore.lib",
+        ]
+      }
     }
 
     if (is_mac) {

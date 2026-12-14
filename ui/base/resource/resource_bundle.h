@@ -28,6 +28,13 @@
 #include "ui/gfx/font_list.h"
 #include "ui/gfx/image/image.h"
 
+#if BUILDFLAG(IS_WIN) && defined(__MINGW32__)
+// Mingw's <windows.h> (pulled in via windows_types.h) defines LoadBitmap as an
+// ANSI/UNICODE alias macro, which would corrupt the LoadBitmap member name
+// below. Mirror the #undef that resource_bundle.cc already does.
+#undef LoadBitmap
+#endif
+
 class SkBitmap;
 
 namespace base {

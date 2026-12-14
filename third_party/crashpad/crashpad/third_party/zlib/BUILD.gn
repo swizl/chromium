@@ -94,7 +94,7 @@ if (zlib_source == "external") {
     defines = [ "HAVE_STDARG_H" ]
     public_configs = [ ":zlib_config" ]
 
-    if (crashpad_is_win) {
+    if (crashpad_is_win && !is_mingw) {
       cflags += [
         "/wd4131",  # uses old-style declarator
         "/wd4244",  # conversion from 't1' to 't2', possible loss of data

@@ -7,7 +7,9 @@
 #include <windows.h>
 #include <windows.ui.viewmanagement.h>
 #include <wrl/client.h>
+#if !defined(__MINGW32__)
 #include <wrl/event.h>
+#endif
 
 #include <memory>
 
@@ -23,7 +25,9 @@ namespace display::win {
 namespace {
 
 using Microsoft::WRL::ComPtr;
+#if !defined(__MINGW32__)
 using Microsoft::WRL::Callback;
+#endif
 using ABI::Windows::Foundation::ITypedEventHandler;
 using ABI::Windows::UI::ViewManagement::UISettings;
 using ABI::Windows::UI::ViewManagement::IUISettings;
@@ -95,6 +99,7 @@ class UwpTextScaleFactorImpl : public UwpTextScaleFactor {
 
     // Set up a listener for the TextScaleChanged event. We'll do this here
     // so that we can use a member function as a callback.
+#if !defined(__MINGW32__)
     auto text_scale_changed_handler = Callback<TextScaleChangedEventHandler>(
         this, &UwpTextScaleFactorImpl::OnTextScaleFactorChanged);
     if (text_scale_changed_handler) {
@@ -105,6 +110,7 @@ class UwpTextScaleFactorImpl : public UwpTextScaleFactor {
                 << logging::SystemErrorCodeToString(hr);
       }
     }
+#endif  // !defined(__MINGW32__)
   }
 
   ~UwpTextScaleFactorImpl() override {

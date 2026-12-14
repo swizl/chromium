@@ -20,7 +20,9 @@
 #include "base/win/windows_version.h"
 #include "build/build_config.h"
 #include "services/device/generic_sensor/platform_sensor_provider_win.h"
+#if !defined(__MINGW32__)
 #include "services/device/generic_sensor/platform_sensor_provider_winrt.h"
+#endif
 #elif BUILDFLAG(IS_CHROMEOS)
 #include "services/device/generic_sensor/platform_sensor_provider_chromeos.h"
 #elif BUILDFLAG(IS_LINUX) && defined(USE_UDEV)
@@ -64,11 +66,15 @@ std::unique_ptr<PlatformSensorProvider> PlatformSensorProvider::Create() {
 #elif BUILDFLAG(IS_ANDROID)
   return std::make_unique<PlatformSensorProviderAndroid>();
 #elif BUILDFLAG(IS_WIN)
+#if defined(__MINGW32__)
+  return std::make_unique<PlatformSensorProviderWin>();
+#else
   if (PlatformSensorProvider::UseWindowsWinrt()) {
     return std::make_unique<PlatformSensorProviderWinrt>();
   } else {
     return std::make_unique<PlatformSensorProviderWin>();
   }
+#endif
 #elif BUILDFLAG(IS_CHROMEOS)
   return std::make_unique<PlatformSensorProviderChromeOS>();
 #elif BUILDFLAG(IS_LINUX) && defined(USE_UDEV)

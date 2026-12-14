@@ -441,10 +441,17 @@ source_set("tests") {
     ]
 
     # Needed for "generic_sensor/platform_sensor_and_provider_unittest_win.cc"
-    libs = [
-      "propsys.lib",
-      "sensorsapi.lib",
-    ]
+    if (is_mingw) {
+      libs = [
+        "propsys",
+        "sensorsapi",
+      ]
+    } else {
+      libs = [
+        "propsys.lib",
+        "sensorsapi.lib",
+      ]
+    }
   }
 
   # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and

@@ -23,6 +23,13 @@
 #include <new>
 #include <type_traits>
 
+// __FUNCSIG__ is MSVC-specific; GCC/clang use __PRETTY_FUNCTION__.
+#if defined(__MINGW32__)
+#define CRASHPAD_FUNCSIG __PRETTY_FUNCTION__
+#else
+#define CRASHPAD_FUNCSIG __FUNCSIG__
+#endif
+
 #include "base/check_op.h"
 #include "base/containers/heap_array.h"
 #include "base/logging.h"
@@ -117,11 +124,11 @@ bool ReadStruct(HANDLE process, WinVMAddress at, T* into) {
                          &bytes_read)) {
     // We don't have a name for the type we're reading, so include the signature
     // to get the type of T.
-    PLOG(ERROR) << "ReadProcessMemory " << __FUNCSIG__;
+    PLOG(ERROR) << "ReadProcessMemory " << CRASHPAD_FUNCSIG;
     return false;
   }
   if (bytes_read != sizeof(T)) {
-    LOG(ERROR) << "ReadProcessMemory " << __FUNCSIG__ << " incorrect size";
+    LOG(ERROR) << "ReadProcessMemory " << CRASHPAD_FUNCSIG << " incorrect size";
     return false;
   }
   return true;

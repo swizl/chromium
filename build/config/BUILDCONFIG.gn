@@ -139,6 +139,17 @@ declare_args() {
   is_clang = current_os != "linux" ||
              (current_cpu != "mips" && current_cpu != "mips64")
 
+  # Helpers set from the wrapper build (e.g. Qt WebEngine).
+  is_mingw = false
+  is_msvc = false
+  is_gcc = false
+  is_gcc_legacy = false  # used for gcc 9
+
+  # Mingw builds may use the clang GNU driver while keeping is_clang=false
+  # (chromium's is_clang&&is_win path assumes clang-cl). Set true to skip
+  # GCC-only flags (e.g. -fext-numeric-literals) that clang rejects.
+  mingw_use_clang = false
+
   # Allows the path to a custom target toolchain to be injected as a single
   # argument, and set as the default toolchain.
   custom_toolchain = ""
@@ -408,6 +419,10 @@ if (is_win) {
 
 if (is_apple) {
   default_compiler_configs += [ "//build/config/compiler:enable_arc" ]
+}
+
+if (is_mingw) {
+  default_compiler_configs -= [ "//build/config/win:default_crt" ]
 }
 
 if (is_posix) {

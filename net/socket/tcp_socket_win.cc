@@ -7,6 +7,15 @@
 #include <errno.h>
 #include <mstcpip.h>
 
+#if defined(__MINGW32__)
+// SO_RANDOMIZE_PORT is a Windows SDK socket option (winsock2.h, value
+// 0x3001) used for TCP source port randomization. It is missing from
+// the mingw-w64 winsock headers.
+#ifndef SO_RANDOMIZE_PORT
+#define SO_RANDOMIZE_PORT 0x3001
+#endif
+#endif
+
 #include <memory>
 #include <optional>
 #include <string>

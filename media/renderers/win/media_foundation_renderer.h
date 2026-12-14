@@ -30,7 +30,12 @@
 #include "media/base/renderer_client.h"
 #include "media/renderers/win/media_engine_extension.h"
 #include "media/renderers/win/media_engine_notify_impl.h"
+// mingw lacks the WinRT windows.media.protection.h header used by
+// MediaFoundationProtectionManager; protected-content (DRM) rendering is
+// unsupported there.
+#if !defined(__MINGW32__)
 #include "media/renderers/win/media_foundation_protection_manager.h"
+#endif
 #include "media/renderers/win/media_foundation_renderer_extension.h"
 #include "media/renderers/win/media_foundation_source_wrapper.h"
 #include "ui/gfx/geometry/rect.h"
@@ -252,8 +257,10 @@ class MEDIA_EXPORT MediaFoundationRenderer
   raw_ptr<CdmContext> cdm_context_ = nullptr;
   scoped_refptr<MediaFoundationCdmProxy> cdm_proxy_;
 
+#if !defined(__MINGW32__)
   Microsoft::WRL::ComPtr<MediaFoundationProtectionManager>
       content_protection_manager_;
+#endif
 
   // True between Flush() and StartPlayingFrom(), while the Media Engine is
   // paused for a seek.

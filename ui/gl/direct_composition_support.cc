@@ -8,6 +8,13 @@
 #include <dcomp.h>
 #include <dxgi1_6.h>
 
+#if defined(__MINGW32__)
+// mingw-w64's d3d11.h does not define D3D11_FORMAT_SUPPORT2_DISPLAYABLE.
+#ifndef D3D11_FORMAT_SUPPORT2_DISPLAYABLE
+#define D3D11_FORMAT_SUPPORT2_DISPLAYABLE 0x2000
+#endif
+#endif
+
 #include <set>
 
 #include "base/command_line.h"

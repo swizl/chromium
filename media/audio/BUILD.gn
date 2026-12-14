@@ -240,12 +240,19 @@ source_set("audio") {
 
     deps += [ "//media/base/win:media_foundation_util" ]
 
-    libs += [
-      "dxguid.lib",
-      "setupapi.lib",
-      "winmm.lib",
-      "mmdevapi.lib",
-    ]
+    if (is_mingw) {
+      # mingw patch 2026-11-20: KS data GUIDs (KSDATAFORMAT_SUBTYPE_PCM /
+      # KSDATAFORMAT_SUBTYPE_IEEE_FLOAT) referenced by audio sources
+      # live in libksguid.a.
+      libs += [ "ksguid", "dxguid", "setupapi", "winmm", "mmdevapi" ]
+    } else {
+      libs += [
+        "dxguid.lib",
+        "setupapi.lib",
+        "winmm.lib",
+        "mmdevapi.lib",
+      ]
+    }
   }
 
   if (is_android) {

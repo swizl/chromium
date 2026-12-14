@@ -16,6 +16,9 @@
 
 extern "C" {
 
+#if !defined(__MINGW32__)
+// MINGW_FIX: mingw-w64 <time.h> already provides gmtime_r/localtime_r as
+// __forceinline definitions; defining them here again would be a redefinition.
 struct tm* gmtime_r(const time_t* timep, struct tm* result) {
   if (gmtime_s(result, timep) != 0)
     return nullptr;
@@ -27,6 +30,7 @@ struct tm* localtime_r(const time_t* timep, struct tm* result) {
     return nullptr;
   return result;
 }
+#endif
 
 const char* strptime(const char* buf, const char* format, struct tm* tm) {
   // TODO(scottmg): strptime implementation.

@@ -259,10 +259,17 @@ if (enable_vr) {
       deps += [ "//third_party/blink/public:blink_headers" ]
 
       if (is_win) {
-        libs = [
-          "d3d11.lib",
-          "dxgi.lib",
-        ]
+        if (is_mingw) {
+          libs = [
+            "d3d11",
+            "dxgi",
+          ]
+        } else {
+          libs = [
+            "d3d11.lib",
+            "dxgi.lib",
+          ]
+        }
 
         sources += [
           "openxr/windows/openxr_graphics_binding_d3d11.cc",
@@ -395,10 +402,17 @@ if (enable_vr) {
         "windows/d3d11_device_helpers.h",
       ]
 
-      libs = [
-        "d3d11.lib",
-        "dxgi.lib",
-      ]
+      if (is_mingw) {
+        libs = [
+          "d3d11",
+          "dxgi",
+        ]
+      } else {
+        libs = [
+          "d3d11.lib",
+          "dxgi.lib",
+        ]
+      }
 
       deps = [ "//base" ]
     }
@@ -502,10 +516,17 @@ if (enable_openxr) {
       ]
 
       if (is_win) {
-        libs = [
-          "d3d11.lib",
-          "dxgi.lib",
-        ]
+        if (is_mingw) {
+          libs = [
+            "d3d11",
+            "dxgi",
+          ]
+        } else {
+          libs = [
+            "d3d11.lib",
+            "dxgi.lib",
+          ]
+        }
       } else if (is_linux) {
         # The mock's Linux session path speaks XrGraphicsBindingVulkan2KHR.
         deps += [ "//third_party/vulkan-headers/src:vulkan_headers" ]

@@ -149,7 +149,7 @@ OSExchangeData::GetFileContents() const {
   return provider_->GetFileContents();
 }
 
-#if BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_WIN) && !defined(__MINGW32__)
 bool OSExchangeData::HasVirtualFilenames() const {
   return provider_->HasVirtualFilenames();
 }

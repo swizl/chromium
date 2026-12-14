@@ -19,6 +19,9 @@
 #if BUILDFLAG(IS_ANDROID)
 #include <malloc.h>
 #endif
+#if defined(__MINGW32__)
+#include <malloc.h>
+#endif
 
 #if PA_BUILDFLAG(USE_ALLOCATOR_SHIM) && \
     PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
@@ -71,6 +74,10 @@ void* AlignedAlloc(size_t size, size_t alignment) {
   // free(), so we can use it instead.  Issue filed to document this:
   // http://code.google.com/p/android/issues/detail?id=35391
   ptr = memalign(alignment, size);
+#elif defined(__MINGW32__)
+  // mingw-w64 provides _aligned_malloc/_aligned_free which must be paired;
+  // posix_memalign() is not available.
+  ptr = _aligned_malloc(size, alignment);
 #else
   int ret = posix_memalign(&ptr, alignment, size);
   if (ret != 0) {

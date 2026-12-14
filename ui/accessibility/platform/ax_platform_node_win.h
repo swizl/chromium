@@ -1606,6 +1606,14 @@ class COMPONENT_EXPORT(AX_PLATFORM)
       GUARDED_BY_CONTEXT(sequence_checker_);
 };
 
+#if defined(__MINGW32__)
+// mingw patch 2026-11-21: The class carries __declspec(uuid(...)); provide the
+// IID constant so COM_INTERFACE_ENTRY(AXPlatformNodeWin) in the ATL COM map can
+// take its address (mingw-w64 has no __uuidof specialization for it).
+EXTERN_C const GUID DECLSPEC_SELECTANY IID_AXPlatformNodeWin = {
+    0x26f5641a, 0x246d, 0x457b, {0xa9, 0x6d, 0x07, 0xf3, 0xfa, 0xe6, 0xac, 0xf2}};
+#endif  // defined(__MINGW32__)
+
 }  // namespace ui
 
 #endif  // UI_ACCESSIBILITY_PLATFORM_AX_PLATFORM_NODE_WIN_H_

@@ -5,12 +5,14 @@
 assert(is_win)
 
 config("delay_load_mf") {
-  ldflags = [
-    "/DELAYLOAD:d3d11.dll",
-    "/DELAYLOAD:mf.dll",
-    "/DELAYLOAD:mfplat.dll",
-    "/DELAYLOAD:mfreadwrite.dll",
-  ]
+  if (!is_mingw) {
+    ldflags = [
+      "/DELAYLOAD:d3d11.dll",
+      "/DELAYLOAD:mf.dll",
+      "/DELAYLOAD:mfplat.dll",
+      "/DELAYLOAD:mfreadwrite.dll",
+    ]
+  }
 }
 
 source_set("media_foundation_util") {
@@ -32,14 +34,18 @@ source_set("media_foundation_util") {
     "//media/gpu:command_buffer_helper",
     "//third_party/libyuv",
   ]
-  libs = [
-    "d3d11.lib",
-    "mf.lib",
-    "mfplat.lib",
-    "mfreadwrite.lib",
-    "dxguid.lib",
-    "dxgi.lib",
-  ]
+  if (is_mingw) {
+    libs = [ "d3d11", "mf", "mfplat", "mfreadwrite", "dxguid", "dxgi" ]
+  } else {
+    libs = [
+      "d3d11.lib",
+      "mf.lib",
+      "mfplat.lib",
+      "mfreadwrite.lib",
+      "dxguid.lib",
+      "dxgi.lib",
+    ]
+  }
 
   # MediaFoundation is not available on Windows N, so must be delay loaded.
   all_dependent_configs = [ ":delay_load_mf" ]
@@ -56,11 +62,15 @@ component("color_space_util_win") {
     "//media/base",
     "//ui/gfx:color_space",
   ]
-  libs = [
-    "mf.lib",
-    "mfplat.lib",
-    "mfreadwrite.lib",
-  ]
+  if (is_mingw) {
+    libs = [ "mf", "mfplat", "mfreadwrite" ]
+  } else {
+    libs = [
+      "mf.lib",
+      "mfplat.lib",
+      "mfreadwrite.lib",
+    ]
+  }
 
   # MediaFoundation is not available on Windows N, so must be delay loaded.
   all_dependent_configs = [ ":delay_load_mf" ]

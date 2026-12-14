@@ -86,7 +86,7 @@ config("config") {
   cflags = []
   defines = []
 
-  if (is_win) {
+  if (is_win && !is_mingw) {
     cflags += [
       "/wd4305",  # Truncation from 'type1' to 'type2'.
       "/wd4324",  # Struct padded due to declspec(align).

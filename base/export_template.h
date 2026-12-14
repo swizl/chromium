@@ -47,6 +47,19 @@
 #define EXPORT_TEMPLATE_DEFINE(foo_export) \
   EXPORT_TEMPLATE_INVOKE(DEFINE, EXPORT_TEMPLATE_STYLE(foo_export), foo_export)
 
+#if defined(__MINGW32__) && defined(__clang__)
+// clang's GNU driver predefines `__declspec(a)` as `__attribute__((a))`, so the
+// token-paste style detection below cannot tell `__declspec(dllexport)` apart
+// from other attributes and always selects the DEFAULT style. As a result the
+// export macro was dropped at explicit instantiation definitions, so those
+// instantiations were never exported from the component DLL. (This used to be
+// masked by --export-all-symbols.) EXPORT_TEMPLATE_DEFINE() is only used in
+// implementation files, where the macro expands to dllexport, so apply it
+// directly at the definition site.
+#undef EXPORT_TEMPLATE_DEFINE
+#define EXPORT_TEMPLATE_DEFINE(foo_export) foo_export
+#endif
+
 // INVOKE is an internal helper macro to perform parameter replacements
 // and token pasting to chain invoke another macro.  E.g.,
 //     EXPORT_TEMPLATE_INVOKE(DECLARE, DEFAULT, FOO_EXPORT)
@@ -105,7 +118,16 @@
 #define EXPORT_TEMPLATE_STYLE_MATCH_DECLSPEC_dllexport EXPORT_DLLEXPORT
 #define EXPORT_TEMPLATE_STYLE_MATCH_DECLSPEC_dllimport DEFAULT
 
+#if defined(__clang__) && !defined(__MINGW32__)
 // Sanity checks.
+//
+// (On mingw, clang's GNU driver predefines `__declspec(a)` as
+// `__attribute__((a))` in <built-in>, so `__declspec(dllexport)` expands to
+// `__attribute__((dllexport))` before the token-paste style matching below
+// runs. That routes EXPORT_TEMPLATE_TEST(EXPORT_DLLEXPORT, ...) to the
+// DEFAULT/__attribute__ branch and produces an undefined
+// EXPORT_TEMPLATE_TEST_EXPORT_DLLEXPORT_DEFAULT, hence "expected expression".
+// The sanity check is clang-cl specific; skip it on mingw.)
 //
 // EXPORT_TEMPLATE_TEST uses the same macro invocation pattern as
 // EXPORT_TEMPLATE_DECLARE and EXPORT_TEMPLATE_DEFINE do to check that they're
@@ -143,5 +165,6 @@ EXPORT_TEMPLATE_TEST(DEFAULT, __declspec(dllimport));
 #undef EXPORT_TEMPLATE_TEST
 #undef EXPORT_TEMPLATE_TEST_DEFAULT_DEFAULT
 #undef EXPORT_TEMPLATE_TEST_EXPORT_DLLEXPORT_EXPORT_DLLEXPORT
+#endif
 
 #endif  // BASE_EXPORT_TEMPLATE_H_

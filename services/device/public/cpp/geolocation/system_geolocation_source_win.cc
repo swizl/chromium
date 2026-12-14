@@ -2,6 +2,44 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+#if defined(__MINGW32__)
+// mingw patch 2026-11-26: the mingw windows.devices.geolocation.h declares
+// `template<> struct __declspec(uuid("...")) IAsyncOperationCompletedHandler<
+//   enum ...GeolocationAccessStatus>` which carries the UUID attribute, but
+// under clang GNU mode (USE___UUIDOF==0) __mingw_uuidof does not read the
+// uuid attribute and needs an explicit __CRT_UUID_DECL specialization, else
+// geolocation_service.dll link fails with undefined __mingw_uuidof. The
+// specialization must come before WRL::Callback / ComPtr AsyncOperation
+// usage instantiates it, hence this block sits before all includes. A typedef
+// alias is required because __CRT_UUID_DECL is a macro whose argument list
+// cannot contain commas (template argument list would break it).
+#include <guiddef.h>  // defines __CRT_UUID_DECL + fwd-declares __mingw_uuidof_s
+namespace ABI {
+namespace Windows {
+namespace Foundation {
+template <class TResult>
+struct IAsyncOperationCompletedHandler;
+}
+}
+}
+namespace ABI {
+namespace Windows {
+namespace Devices {
+namespace Geolocation {
+enum GeolocationAccessStatus : int;
+}
+}
+}
+}
+#ifdef __CRT_UUID_DECL
+typedef ABI::Windows::Foundation::IAsyncOperationCompletedHandler<
+    enum ABI::Windows::Devices::Geolocation::GeolocationAccessStatus>
+    __GeolocationAccessStatusHandler;
+__CRT_UUID_DECL(__GeolocationAccessStatusHandler, 0xf3524c93, 0xe5c7, 0x5b88,
+                0xbe, 0xdb, 0xd3, 0xe6, 0x37, 0xcf, 0xf2, 0x71);
+#endif  // __CRT_UUID_DECL
+#endif  // defined(__MINGW32__)
+
 #include "services/device/public/cpp/geolocation/system_geolocation_source_win.h"
 
 #include <windows.foundation.h>
@@ -342,6 +380,14 @@ void SystemGeolocationSourceWin::OnLaunchUriFailure(HRESULT result) {
 }
 
 void SystemGeolocationSourceWin::OpenSystemPermissionSetting() {
+#if defined(__MINGW32__)
+  // mingw patch 2026-11-22: skip the Windows Settings launcher on mingw (the
+  // ABI::Windows::System::ILauncherStatics WinRT interface is not available in
+  // mingw's windows.system.h). The location access prompt itself is still
+  // handled via Geolocator::RequestAccessAsync.
+  return;
+}
+#else
   using ::ABI::Windows::Foundation::IUriRuntimeClass;
   using ::ABI::Windows::Foundation::IUriRuntimeClassFactory;
   using ::ABI::Windows::System::ILauncherStatics;
@@ -400,6 +446,7 @@ void SystemGeolocationSourceWin::OpenSystemPermissionSetting() {
     RecordUmaLaunchSettingsResult(hr);
   }
 }
+#endif  // __MINGW32__
 
 void SystemGeolocationSourceWin::RequestPermission() {
   using ::ABI::Windows::Devices::Geolocation::IGeolocatorStatics;

@@ -748,7 +748,7 @@ component("cpp_base") {
   }
 
   # TODO(crbug.com/40915226): Remove the need to ignore this warning.
-  if (is_win && is_component_build) {
+  if (is_win && !is_mingw && is_component_build) {
     ldflags = [ "/IGNORE:4217" ]
   }
 }

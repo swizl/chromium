@@ -36,6 +36,7 @@ namespace {
 // Time between NotifyAddrChange retries, on failure.
 const int kWatchForAddressChangeRetryIntervalMs = 500;
 
+#if !defined(__MINGW32__)
 decltype(&GetNetworkConnectivityHint) GetGetNetworkConnectivityHint() {
   HMODULE hmod = LoadLibraryW(L"IPHLPAPI.DLL");
   CHECK(hmod);
@@ -44,6 +45,7 @@ decltype(&GetNetworkConnectivityHint) GetGetNetworkConnectivityHint() {
   return reinterpret_cast<decltype(&GetNetworkConnectivityHint)>(
       GetProcAddress(hmod, "GetNetworkConnectivityHint"));
 }
+#endif  // !defined(__MINGW32__)
 
 }  // namespace
 
@@ -119,6 +121,11 @@ NetworkChangeNotifierWin::NetworkChangeCalculatorParamsWin() {
 // static
 NetworkChangeNotifier::ConnectionType
 NetworkChangeNotifierWin::RecomputeCurrentConnectionTypeModern() {
+#if defined(__MINGW32__)
+  // MINGW_FIX: GetNetworkConnectivityHint/NL_NETWORK_CONNECTIVITY_HINT are
+  // not available in mingw headers; fall back to legacy winsock path.
+  return NetworkChangeNotifier::CONNECTION_UNKNOWN;
+#else
   // This API is only available on Windows 10 Build 19041. However, it works
   // inside the Network Service Sandbox, so is preferred.
   static decltype(&GetNetworkConnectivityHint)
@@ -147,6 +154,7 @@ NetworkChangeNotifierWin::RecomputeCurrentConnectionTypeModern() {
   }
 
   NOTREACHED();
+#endif  // __MINGW32__
 }
 
 // This implementation does not return the actual connection type but merely
@@ -200,11 +208,13 @@ NetworkChangeNotifierWin::RecomputeCurrentConnectionTypeModern() {
 // static
 NetworkChangeNotifier::ConnectionType
 NetworkChangeNotifierWin::RecomputeCurrentConnectionType() {
+#if !defined(__MINGW32__)
   if (base::win::GetVersion() >= base::win::Version::WIN10_20H1 &&
       base::FeatureList::IsEnabled(
           features::kEnableGetNetworkConnectivityHintAPI)) {
     return RecomputeCurrentConnectionTypeModern();
   }
+#endif  // !__MINGW32__
 
   EnsureWinsockInit();
 

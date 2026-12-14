@@ -40,7 +40,7 @@ visibility = [
 ]
 
 config("wtf_config") {
-  if (is_win) {
+  if (is_win && !is_mingw) {
     cflags = [
       # Don't complain about calling specific versions of templatized
       # functions (e.g. in RefPtrHashMap.h).
@@ -284,7 +284,9 @@ component("wtf") {
   }
 
   if (is_win) {
-    cflags = [ "/wd4068" ]  # Unknown pragma.
+    if (!is_mingw) {
+      cflags = [ "/wd4068" ]  # Unknown pragma.
+    }
 
     # Inject Visual Studio debug visualizers for our types into all targets
     # that reference this.
@@ -421,7 +423,7 @@ source_set("wtf_unittests_sources") {
     "wtf_test_helper.h",
   ]
 
-  if (is_win) {
+  if (is_win && !is_mingw) {
     cflags = [ "/wd4068" ]  # Unknown pragma.
   }
 

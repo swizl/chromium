@@ -103,7 +103,7 @@ config("dependants_extra_warnings") {
     ]
 
     # clang-cl doesn't know -pedantic, pass it explicitly to the clang driver
-    if (is_win) {
+    if (is_win && !is_mingw) {
       cflags += [ "/clang:-pedantic" ]
     } else {
       cflags += [ "-pedantic" ]
@@ -293,7 +293,7 @@ component("raw_ptr") {
   check_includes_strict = CHECK_INCLUDES_STRICT_PUBLIC_INCLUDES_PRIVATE
 }
 
-if (is_clang_or_gcc) {
+if (is_clang_or_gcc || is_mingw) {
   config("partition_alloc_implementation") {
     # See also: `partition_alloc_base/component_export.h`
     defines = [ "IS_PARTITION_ALLOC_IMPL" ]
@@ -606,7 +606,7 @@ if (is_clang_or_gcc) {
       ":allocator_base",
       ":internal_headers",
     ]
-    if (use_partition_alloc_as_malloc_on_win_component_build) {
+    if (use_partition_alloc_as_malloc_on_win_component_build && !is_mingw) {
       # We need to add explicit libc++ dependency here because of
       # no_default_deps=true.
       deps += [ "//buildtools/third_party/libc++" ]
@@ -768,9 +768,15 @@ if (is_clang_or_gcc) {
         "partition_alloc_base/threading/platform_thread_win.cc",
         "partition_alloc_base/time/time_win.cc",
       ]
-      libs += [
-        "winmm.lib",  # For timeGetTime.
-      ]
+      if (is_mingw) {
+        libs += [
+          "winmm",  # For timeGetTime (mingw: -lwinmm).
+        ]
+      } else {
+        libs += [
+          "winmm.lib",  # For timeGetTime.
+        ]
+      }
     }
 
     if (is_posix) {
@@ -871,7 +877,7 @@ if (is_clang_or_gcc) {
     ]
 
     deps = []
-    if (use_partition_alloc_as_malloc_on_win_component_build) {
+    if (use_partition_alloc_as_malloc_on_win_component_build && !is_mingw) {
       # We need to add explicit libc++ dependency here because of
       # no_default_deps=true.
       deps += [ "//buildtools/third_party/libc++" ]

@@ -7,6 +7,15 @@
 #include <optional>
 
 #include "base/threading/scoped_thread_priority.h"
+
+#if defined(__MINGW32__)
+// mingw patch 2026-11-20: libstdc++'s <bits/exception_defines.h> #defines
+// __try ("if (true)" under -fno-exceptions, "try" otherwise), which corrupts
+// the MSVC __try/__except SEH keywords used by base/win/delayload_helpers.h.
+// Undef it so clang-as-gcc parses __try as a keyword again.
+#undef __try
+#endif
+
 #include "base/win/delayload_helpers.h"
 
 namespace device::bluetooth_init_win {

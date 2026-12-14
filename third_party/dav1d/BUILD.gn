@@ -80,7 +80,7 @@ config("dav1d_config") {
     "libdav1d/include/dav1d",
     platform_config_root,
   ]
-  if (is_win && !is_clang) {
+  if (is_win && !is_clang && !is_mingw) {
     include_dirs += [ "libdav1d/include/compat/msvc" ]
   }
 }
@@ -90,7 +90,7 @@ dav1d_copts = [
   "-D_POSIX_C_SOURCE=200112L",
 ]
 
-if (is_win) {
+if (is_win && !is_mingw) {
   if (!is_clang) {
     dav1d_copts += [
       "/wd4028",  # parameter different from declaration

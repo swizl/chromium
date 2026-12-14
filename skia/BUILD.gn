@@ -415,7 +415,12 @@ component("skia") {
   }
 
   if (is_win) {
-    libs = [ "fontsub.lib" ]
+    if (is_mingw) {
+      # mingw linker uses library names without the MSVC .lib suffix.
+      libs = [ "fontsub" ]
+    } else {
+      libs = [ "fontsub.lib" ]
+    }
   }
 
   # Select Skia ports.
@@ -984,7 +989,8 @@ template("skia_source_set") {
     if (using_mismatched_sample_profile) {
       configs -= [ "//build/config/compiler:afdo_optimize_size" ]
     }
-    if (is_win) {
+    if (is_win && !is_mingw) {
+      # MINGW_FIX: /wd flags are MSVC-only.
       cflags_cc = [
         "/wd5041",  # out-of-line definition for constexpr static data member is
                     # not needed and is deprecated in C++17
@@ -1055,7 +1061,9 @@ skia_source_set("skia_core_and_effects") {
 if (current_cpu == "x86" || current_cpu == "x64") {
   skia_source_set("skia_opts_ml3") {
     sources = skia_opts.ml3_sources
-    if (!is_win) {
+
+    # MINGW_FIX: is_win is true under mingw; use GCC flags (-mavx2 set) too.
+    if (!is_win || is_mingw) {
       cflags = [
         "-mavx2",
         "-mbmi",
@@ -1171,7 +1179,16 @@ if (current_cpu == "x64") {
   skia_source_set("skcms_TransformHsw") {
     sources = skcms_TransformHsw
     configs += [ ":skcms_library_config" ]
-    if (!is_win) {
+
+    # MINGW_FIX: is_win is true under mingw; use GCC flags (-mavx2 -mf16c) too.
+    if (is_mingw) {
+      cflags = [
+        "-w",
+        "-mavx2",
+        "-mf16c",
+        "-std=c11",
+      ]
+    } else if (!is_win) {
       cflags = [
         "-mavx2",
         "-mf16c",
@@ -1184,10 +1201,22 @@ if (current_cpu == "x64") {
 
   skia_source_set("skcms_TransformSkx") {
     sources = skcms_TransformSkx
-    configs += [
-      ":skcms_library_config",
-      ":skia_avx512_flags",
-    ]
+    configs += [ ":skcms_library_config" ]
+
+    # MINGW_FIX: is_win is true under mingw; use GCC flags (avx512 set) too.
+    if (is_mingw) {
+      cflags = [
+        "-w",
+        "-mavx512f",
+        "-mavx512dq",
+        "-mavx512cd",
+        "-mavx512bw",
+        "-mavx512vl",
+        "-std=c11",
+      ]
+    } else {
+      configs += [ ":skia_avx512_flags" ]
+    }
     visibility = [ ":skcms" ]
   }
 } else {

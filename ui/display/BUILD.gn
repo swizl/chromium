@@ -153,8 +153,12 @@ component("display") {
       "//components/headless/screen_info",
       "//ui/gfx/mojom:dxgi_info",
     ]
-    libs = [ "shcore.lib" ]
-    ldflags = [ "/DELAYLOAD:shcore.dll" ]
+    if (is_mingw) {
+      libs = [ "shcore" ]
+    } else {
+      libs = [ "shcore.lib" ]
+      ldflags = [ "/DELAYLOAD:shcore.dll" ]
+    }
   }
 
   if (use_aura) {

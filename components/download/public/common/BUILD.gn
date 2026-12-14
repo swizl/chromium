@@ -111,7 +111,7 @@ component("public") {
     "//components/download/database",
   ]
 
-  if (is_win && is_component_build) {
+  if (is_win && !is_mingw && is_component_build) {
     ldflags = [ "/IGNORE:4217" ]
   }
 

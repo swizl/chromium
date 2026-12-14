@@ -125,20 +125,22 @@ if (is_win) {
   # This is in a separate config so the flags can be applied to dependents.
   # ldflags in GN aren't automatically inherited.
   config("base_win_linker_flags") {
-    ldflags = [
-      # Linking with shcore.lib causes the shcore api forwarder dll to load.
-      "/DELAYLOAD:api-ms-win-shcore-scaling-l1-1-1.dll",
+    if (!is_mingw) {
+      ldflags = [
+        # Linking with shcore.lib causes the shcore api forwarder dll to load.
+        "/DELAYLOAD:api-ms-win-shcore-scaling-l1-1-1.dll",
 
-      # Linking with OneCore.lib causes the next three dlls to load.
-      "/DELAYLOAD:api-ms-win-core-realtime-l1-1-1.dll",
-      "/DELAYLOAD:api-ms-win-power-base-l1-1-0.dll",
-      "/DELAYLOAD:api-ms-win-power-setting-l1-1-0.dll",
-      "/DELAYLOAD:cfgmgr32.dll",
-      "/DELAYLOAD:powrprof.dll",
-      "/DELAYLOAD:setupapi.dll",
-      "/DELAYLOAD:shcore.dll",
-      "/DELAYLOAD:tbs.dll",
-    ]
+        # Linking with OneCore.lib causes the next three dlls to load.
+        "/DELAYLOAD:api-ms-win-core-realtime-l1-1-1.dll",
+        "/DELAYLOAD:api-ms-win-power-base-l1-1-0.dll",
+        "/DELAYLOAD:api-ms-win-power-setting-l1-1-0.dll",
+        "/DELAYLOAD:cfgmgr32.dll",
+        "/DELAYLOAD:powrprof.dll",
+        "/DELAYLOAD:setupapi.dll",
+        "/DELAYLOAD:shcore.dll",
+        "/DELAYLOAD:tbs.dll",
+      ]
+    }
   }
 }
 
@@ -2075,22 +2077,41 @@ component("base") {
       defines += [ "COM_INIT_CHECK_HOOK_DISABLED" ]
     }
 
-    libs += [
-      "cfgmgr32.lib",
-      "crypt32.lib",
-      "ntdll.lib",
-      "onecore.lib",
-      "pdh.lib",
-      "powrprof.lib",
-      "propsys.lib",
-      "setupapi.lib",
-      "shcore.lib",
-      "tbs.lib",
-      "userenv.lib",
-      "wbemuuid.lib",
-      "winmm.lib",
-      "wintrust.lib",
-    ]
+    if (is_mingw) {
+      libs += [
+        "cfgmgr32",
+        "crypt32",
+        "ntdll",
+        "onecore",
+        "pdh",
+        "powrprof",
+        "propsys",
+        "setupapi",
+        "shcore",
+        "tbs",
+        "userenv",
+        "wbemuuid",
+        "winmm",
+        "wintrust",
+      ]
+    } else {
+      libs += [
+        "cfgmgr32.lib",
+        "crypt32.lib",
+        "ntdll.lib",
+        "onecore.lib",
+        "pdh.lib",
+        "powrprof.lib",
+        "propsys.lib",
+        "setupapi.lib",
+        "shcore.lib",
+        "tbs.lib",
+        "userenv.lib",
+        "wbemuuid.lib",
+        "winmm.lib",
+        "wintrust.lib",
+      ]
+    }
     all_dependent_configs += [
       ":base_win_linker_flags",
       "//tools/win/DebugVisualizers:chrome",
@@ -3454,10 +3475,14 @@ if (is_win) {
       "/DELAYLOAD:shell32.dll",
       "/SUBSYSTEM:WINDOWS",
     ]
-    libs = [
-      "cfgmgr32.lib",
-      "shell32.lib",
-    ]
+    if (is_mingw) {
+      libs = [ "cfgmgr32", "shell32" ]
+    } else {
+      libs = [
+        "cfgmgr32.lib",
+        "shell32.lib",
+      ]
+    }
   }
 
   loadable_module("scoped_handle_test_dll") {
@@ -4412,12 +4437,16 @@ test("base_unittests") {
       sources += [ "win/cet_shadow_stack_unittest.cc" ]
     }
 
-    libs = [
-      "esent.lib",
-      "ntdll.lib",
-      "onecore.lib",
-    ]
-    configs += [ ":delayload_esent_dll" ]
+    if (is_mingw) {
+      libs = [ "ntdll", "onecore" ]
+    } else {
+      libs = [
+        "esent.lib",
+        "ntdll.lib",
+        "onecore.lib",
+      ]
+      configs += [ ":delayload_esent_dll" ]
+    }
   }
 
   if (is_linux || is_chromeos) {

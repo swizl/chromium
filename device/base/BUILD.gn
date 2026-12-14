@@ -45,6 +45,10 @@ component("base") {
     ]
     public_deps += [ "//third_party/abseil-cpp:absl" ]
     deps += [ "//ui/gfx" ]
-    libs = [ "setupapi.lib" ]
+    if (is_mingw) {
+      libs = [ "setupapi" ]
+    } else {
+      libs = [ "setupapi.lib" ]
+    }
   }
 }

@@ -37,8 +37,12 @@ static_library("power_metrics") {
       "energy_metrics_provider_win.h",
     ]
 
-    libs = [ "setupapi.lib" ]
-    ldflags = [ "/DELAYLOAD:setupapi.dll" ]
+    if (is_mingw) {
+      libs = [ "Setupapi" ]
+    } else {
+      libs = [ "setupapi.lib" ]
+      ldflags = [ "/DELAYLOAD:setupapi.dll" ]
+    }
   }
 
   if (is_linux || is_chromeos) {

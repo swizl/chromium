@@ -14,10 +14,40 @@
 
 #include "base/win/win_handle_types.h"
 
+#if defined(__MINGW32__)
+// The mingw SDK headers provide these types; redefining them here conflicts
+// with the mingw headers, so use the SDK definitions instead. <objbase.h> and
+// <objidl.h> provide the OLE types (CLIPFORMAT, FORMATETC, DVTARGETDEVICE)
+// that <windows.h> does not pull in. NTSTATUS is not provided by the mingw
+// headers; <ntdef.h> does define it but also leaks the empty `#define CRITICAL`
+// macro which breaks mojom enums, so define NTSTATUS here instead.
+#include <windows.h>
+#include <objbase.h>
+#include <objidl.h>
+// The mingw <windows.h> and the COM headers above define `interface` as a macro
+// expanding to `struct`, which corrupts identifiers named `interface` (e.g.
+// quiche's WebTransportStream::interface()). Chromium never uses that macro, so
+// undef it to avoid the pollution.
+#undef interface
+#ifndef NTSTATUS
+typedef LONG NTSTATUS;
+#endif
+
+#if defined(__cplusplus)
+// MSVC's <windef.h> provides RECT comparison operators; mingw does not.
+inline bool operator==(const RECT& a, const RECT& b) {
+  return a.left == b.left && a.top == b.top && a.right == b.right &&
+         a.bottom == b.bottom;
+}
+inline bool operator!=(const RECT& a, const RECT& b) { return !(a == b); }
+#endif
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
+#if !defined(__MINGW32__)
 // typedef and define the most commonly used Windows integer types.
 
 typedef unsigned long DWORD;  // NOLINT(runtime/int)
@@ -101,7 +131,16 @@ typedef struct tagRECT RECT;
 typedef struct _RTL_SRWLOCK RTL_SRWLOCK;
 typedef RTL_SRWLOCK SRWLOCK, *PSRWLOCK;
 
-typedef struct _GUID GUID;
+#ifndef GUID_DEFINED
+#define GUID_DEFINED
+typedef struct _GUID {
+    unsigned long  Data1;
+    unsigned short Data2;
+    unsigned short Data3;
+    unsigned char  Data4[8];
+} GUID;
+#endif
+
 typedef GUID CLSID;
 typedef GUID IID;
 typedef GUID UUID;
@@ -140,6 +179,8 @@ typedef struct _SECURITY_CAPABILITIES SECURITY_CAPABILITIES;
 typedef struct _ACL ACL;
 typedef struct _SECURITY_DESCRIPTOR SECURITY_DESCRIPTOR;
 typedef struct _GENERIC_MAPPING GENERIC_MAPPING;
+
+#endif  // !defined(__MINGW32__)
 
 // Declare Chrome versions of some Windows structures. These are needed for
 // when we need a concrete type but don't want to pull in Windows.h. We can't
@@ -211,6 +252,7 @@ struct CHROME_MSG {
 #define MAX_PATH 260
 #define CS_GLOBALCLASS 0x4000
 
+#ifndef ERROR_SUCCESS
 #define ERROR_SUCCESS 0L
 #define ERROR_FILE_NOT_FOUND 2L
 #define ERROR_ACCESS_DENIED 5L
@@ -218,16 +260,24 @@ struct CHROME_MSG {
 #define ERROR_SHARING_VIOLATION 32L
 #define ERROR_LOCK_VIOLATION 33L
 #define ERROR_MORE_DATA 234L
+#endif
+
+#ifndef REG_BINARY
 #define REG_BINARY ( 3ul )
 #define REG_NONE ( 0ul )
+#endif
 
 #ifndef STATUS_PENDING
 // Allow people to include ntstatus.h
 #define STATUS_PENDING ((DWORD   )0x00000103L)
 #endif  // STATUS_PENDING
 #define STILL_ACTIVE STATUS_PENDING
+#ifndef SUCCEEDED
 #define SUCCEEDED(hr) (((HRESULT)(hr)) >= 0)
+#endif
+#ifndef FAILED
 #define FAILED(hr) (((HRESULT)(hr)) < 0)
+#endif
 
 #define HKEY_CLASSES_ROOT (( HKEY ) (ULONG_PTR)((LONG)0x80000000) )
 #define HKEY_LOCAL_MACHINE (( HKEY ) (ULONG_PTR)((LONG)0x80000002) )
@@ -293,7 +343,9 @@ struct CHROME_MSG {
 #define CALLBACK __stdcall
 #define NTAPI __stdcall
 
+#if !defined(__MINGW32__)
 typedef INT_PTR(WINAPI* FARPROC)();
+#endif  // !defined(__MINGW32__)
 
 // Needed for LockImpl.
 WINBASEAPI _Releases_exclusive_lock_(*SRWLock) VOID WINAPI

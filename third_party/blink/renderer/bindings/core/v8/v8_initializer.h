@@ -54,6 +54,20 @@ enum class NearV8HeapLimitHandling {
 // A callback function called when V8 reaches the heap limit.
 using NearV8HeapLimitCallback = NearV8HeapLimitHandling (*)();
 
+// mingw patch: MessageHandlerInMainThread is defined in blink_core.dll but
+// v8_context_snapshot_impl.cc (blink_modules.dll) builds the context-snapshot
+// external-reference table from its address. With a bare reference lld emits an
+// import thunk, so the table entry would be the stub address and V8's
+// ExternalReferenceEncoder can't match the Foreign object created by
+// Isolate::AddMessageListenerWithErrorLevel. dllimport makes the pointer read
+// the __imp_ IAT slot, which is the real address.
+#if defined(__MINGW32__) && defined(COMPONENT_BUILD) && \
+    BLINK_CORE_IMPLEMENTATION == 0
+#define BLINK_V8INITIALIZER_MESSAGEHANDLER_MINGW __attribute__((dllimport))
+#else
+#define BLINK_V8INITIALIZER_MESSAGEHANDLER_MINGW
+#endif
+
 class CORE_EXPORT V8Initializer {
   STATIC_ONLY(V8Initializer);
 
@@ -71,8 +85,9 @@ class CORE_EXPORT V8Initializer {
   static void InitializeV8Common(v8::Isolate*);
   static void InitializeContext(v8::Local<v8::Context>, ExecutionContext&);
 
-  static void MessageHandlerInMainThread(v8::Local<v8::Message>,
-                                         v8::Local<v8::Value>);
+  static BLINK_V8INITIALIZER_MESSAGEHANDLER_MINGW void MessageHandlerInMainThread(
+      v8::Local<v8::Message>,
+      v8::Local<v8::Value>);
   static void MessageHandlerInWorker(v8::Local<v8::Message>,
                                      v8::Local<v8::Value>);
   static v8::ModifyCodeGenerationFromStringsResult

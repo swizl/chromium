@@ -23,7 +23,7 @@ namespace content {
 
 class RenderFrameHost;
 class InstalledAppProviderImplTest;
-#if BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_WIN) && !defined(__MINGW32__)
 class NativeWinAppFetcher;
 #endif  // BUILDFLAG(IS_WIN)
 
@@ -51,7 +51,7 @@ class CONTENT_EXPORT InstalledAppProviderImpl
       FilterInstalledAppsCallback callback,
       std::vector<FetchRelatedAppsTaskResult> task_result_list);
 
-#if BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_WIN) && !defined(__MINGW32__)
   void SetNativeWinAppFetcherFactoryForTesting(
       base::RepeatingCallback<std::unique_ptr<NativeWinAppFetcher>()> factory);
 #endif  // BUILDFLAG(IS_WIN)
@@ -68,7 +68,7 @@ class CONTENT_EXPORT InstalledAppProviderImpl
       mojo::PendingReceiver<blink::mojom::InstalledAppProvider> receiver);
   friend class InstalledAppProviderImplTest;
 
-#if BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_WIN) && !defined(__MINGW32__)
   base::RepeatingCallback<std::unique_ptr<NativeWinAppFetcher>()>
       native_win_app_fetcher_factory_;
 #endif  // BUILDFLAG(IS_WIN)

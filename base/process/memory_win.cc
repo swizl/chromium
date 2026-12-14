@@ -39,8 +39,15 @@ void EnableTerminationOnHeapCorruption() {
 
 void EnableTerminationOnOutOfMemory() {
   constexpr int kCallNewHandlerOnAllocationFailure = 1;
+#if defined(__MINGW32__)
+  // mingw 的 libmsvcrt 只导出 C++ mangled 的 _set_new_handler/_set_new_mode，
+  // GCC 对 <new.h> 的 _CRTIMP C 声明会生成 __imp__ 引用而无法解析。
+  // 改用 libstdc++ 的 std::set_new_handler（MINGW_FIX）。
+  std::set_new_handler([]() { ReleaseReservationOrTerminate(0); });
+#else
   _set_new_handler(&ReleaseReservationOrTerminate);
   _set_new_mode(kCallNewHandlerOnAllocationFailure);
+#endif
 }
 
 bool UncheckedCalloc(size_t num_items, size_t size, void** result) {

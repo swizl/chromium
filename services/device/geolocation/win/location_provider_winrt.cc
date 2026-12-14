@@ -4,6 +4,18 @@
 
 #include "services/device/geolocation/win/location_provider_winrt.h"
 
+#if defined(__MINGW32__)
+// MinGW-w64 lacks definitions for the WinRT __mingw_uuidof specializations
+// used by this backend, so it cannot be linked. Fall back to no platform
+// location provider; Chromium's network provider is used instead.
+#include "services/device/public/cpp/geolocation/location_provider.h"
+namespace device {
+std::unique_ptr<LocationProvider> NewSystemLocationProvider() {
+  return nullptr;
+}
+}  // namespace device
+#else
+
 #include <windows.devices.enumeration.h>
 #include <windows.foundation.h>
 #include <wrl/event.h>
@@ -623,3 +635,5 @@ std::unique_ptr<LocationProvider> NewSystemLocationProvider() {
 }
 
 }  // namespace device
+
+#endif  // defined(__MINGW32__)

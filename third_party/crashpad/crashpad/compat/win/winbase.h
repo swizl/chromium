@@ -16,7 +16,11 @@
 #define CRASHPAD_COMPAT_WIN_WINBASE_H_
 
 // include_next <winbase.h>
+#if defined(__MINGW32__)
+#include_next <winbase.h>
+#else
 #include <../um/winbase.h>
+#endif
 
 // 10.0.15063.0 SDK
 

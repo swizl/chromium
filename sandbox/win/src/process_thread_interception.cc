@@ -35,10 +35,20 @@ NTSTATUS DuplicateObject(HANDLE handle,
 template <typename T>
 std::optional<T> CaptureParameter(const T* parameter) {
   if (parameter) {
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
     __try {
       return *parameter;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
     }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
   }
   return std::nullopt;
 }
@@ -90,12 +100,22 @@ NTSTATUS CallNtOpenProcessTokenEx(NTSTATUS status,
     return answer.nt_status;
   }
 
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
   __try {
     // Write the output parameters.
     *token = answer.handle;
   } __except (EXCEPTION_EXECUTE_HANDLER) {
     return status;
   }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
 
   return answer.nt_status;
 }
@@ -160,12 +180,22 @@ NTSTATUS WINAPI TargetNtOpenThread(NtOpenThreadFunction orig_OpenThread,
     return status;
   }
 
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
   __try {
     // Write the output parameters.
     *thread = answer.handle;
   } __except (EXCEPTION_EXECUTE_HANDLER) {
     return status;
   }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
 
   return answer.nt_status;
 }
@@ -246,6 +276,12 @@ HANDLE WINAPI TargetCreateThread(CreateThreadFunction orig_CreateThread,
     if (!target_services->GetState()->InitCalled())
       break;
 
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
     __try {
       if (thread_id && !ValidParameter(thread_id, sizeof(*thread_id), WRITE))
         break;
@@ -258,6 +294,10 @@ HANDLE WINAPI TargetCreateThread(CreateThreadFunction orig_CreateThread,
     } __except (EXCEPTION_EXECUTE_HANDLER) {
       break;
     }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
 
     void* memory = GetGlobalIPCMemory();
     if (!memory)
@@ -279,6 +319,12 @@ HANDLE WINAPI TargetCreateThread(CreateThreadFunction orig_CreateThread,
     if (ERROR_SUCCESS != answer.win32_result)
       return nullptr;
 
+#if defined(__MINGW32__)
+#pragma push_macro("__try")
+#pragma push_macro("__catch")
+#undef __try
+#undef __catch
+#endif
     __try {
       if (thread_id)
         *thread_id = ::GetThreadId(answer.handle);
@@ -286,6 +332,10 @@ HANDLE WINAPI TargetCreateThread(CreateThreadFunction orig_CreateThread,
     } __except (EXCEPTION_EXECUTE_HANDLER) {
       break;
     }
+#if defined(__MINGW32__)
+#pragma pop_macro("__try")
+#pragma pop_macro("__catch")
+#endif
   } while (false);
 
   ::SetLastError(original_error);

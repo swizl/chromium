@@ -175,10 +175,21 @@ static_library("sandbox") {
     "//build/config/win:maybe_set_appcontainer_acls",
   ]
 
-  libs = [
-    "ntdll.lib",
-    "userenv.lib",
-  ]
+  if (is_mingw) {
+    # mingw patch: clang-as-gcc GNU mode has no SEH __try/__except keywords
+    # unless -fms-extensions is given (used in crosscall_params.h and other
+    # sandbox sources).
+    cflags = [ "-fms-extensions" ]
+    libs = [
+      "ntdll",
+      "userenv",
+    ]
+  } else {
+    libs = [
+      "ntdll.lib",
+      "userenv.lib",
+    ]
+  }
 }
 
 test("sbox_integration_tests") {

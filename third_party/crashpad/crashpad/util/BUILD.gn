@@ -550,10 +550,17 @@ crashpad_static_library("util") {
     ]
 
     if (current_cpu != "arm64") {
-      sources += [
-        "misc/capture_context_win.asm",
-        "win/safe_terminate_process.asm",
-      ]
+      if (is_mingw) {
+        # MINGW_FIX: mingw 无 ml.exe/ml64.exe，.asm 无法汇编。
+        # capture_context_win.asm → capture_context_win_mingw.cc（RtlCaptureContext）；
+        # safe_terminate_process.asm 仅 x86 需要（x64 用头文件内联版 TerminateProcess）。
+        sources += [ "misc/capture_context_win_mingw.cc" ]
+      } else {
+        sources += [
+          "misc/capture_context_win.asm",
+          "win/safe_terminate_process.asm",
+        ]
+      }
     } else {
       # When building with clang, clang-cl is used as the assembler. Since
       # clang-cl recognizes a different assembly dialect than Microsoft’s
@@ -626,17 +633,27 @@ crashpad_static_library("util") {
   }
 
   if (crashpad_is_win) {
-    libs = [
-      "user32.lib",
+    if (is_mingw) {
+      libs = [
+        "user32",
+        "version",
+        "winhttp",
+      ]
+    } else {
+      libs = [
+        "user32.lib",
 
-      # TODO(jperaza): version.lib is needed for Windows 7 compatibility.
-      # mincore.lib may be linked against instead when targeting Windows 8+.
-      "version.lib",
+        # TODO(jperaza): version.lib is needed for Windows 7 compatibility.
+        # mincore.lib may be linked against instead when targeting Windows 8+.
+        "version.lib",
 
-      "winhttp.lib",
-    ]
+        "winhttp.lib",
+      ]
+    }
 
-    cflags = [ "/wd4201" ]  # nonstandard extension used: nameless struct/union.
+    if (!is_mingw) {
+      cflags = [ "/wd4201" ]  # nonstandard extension used: nameless struct/union.
+    }
 
     if (current_cpu == "x86") {
       asmflags = [ "/safeseh" ]
@@ -731,7 +748,11 @@ if (!crashpad_is_android && !crashpad_is_ios) {
     }
 
     if (crashpad_is_win) {
-      libs = [ "ws2_32.lib" ]
+      if (is_mingw) {
+        libs = [ "ws2_32" ]
+      } else {
+        libs = [ "ws2_32.lib" ]
+      }
     }
 
     if (crashpad_use_boringssl_for_http_transport_socket) {
@@ -981,10 +1002,17 @@ source_set("util_test") {
   }
 
   if (crashpad_is_win) {
-    libs = [
-      "rpcrt4.lib",
-      "dbghelp.lib",
-    ]
+    if (is_mingw) {
+      libs = [
+        "rpcrt4",
+        "dbghelp",
+      ]
+    } else {
+      libs = [
+        "rpcrt4.lib",
+        "dbghelp.lib",
+      ]
+    }
     data_deps += [
       ":crashpad_util_test_loader_lock_test",
       ":crashpad_util_test_process_info_test_child",

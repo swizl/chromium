@@ -544,3 +544,13 @@ perfetto::protos::gen::TrackEventConfig ETWKeywordToTrackEventConfig(
 }
 
 }  // namespace base::trace_event
+
+#if defined(__MINGW32__)
+// mingw/GCC needs an explicit instantiation with dllexport so the vtable of
+// perfetto::Interceptor<ETWInterceptor> (a base of ETWInterceptor) is emitted
+// and exported from base.dll.  MSVC emits it implicitly.  This must be outside
+// namespace base::trace_event so the qualified name perfetto::Interceptor is
+// resolved from the global scope.
+template class __attribute__((dllexport))
+    perfetto::Interceptor<base::trace_event::ETWInterceptor>;
+#endif
