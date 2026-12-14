@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>03 · 中文 CSSOM 读写</title>
+<style>
+  主体 {
+    字体族: "Microsoft YaHei", sans-serif;
+    边距: 24像素;
+    背景色: 米白;
+    颜色: 炭灰;
+    行高: 1.7;
+  }
+  标题1 { 颜色: 藏青; 字体大小: 24像素; 文本对齐: 居中; 边距: 0 0 6像素; }
+  段.说明 { 颜色: 银灰; 字体大小: 13像素; 文本对齐: 居中; 边距: 0 0 20像素; }
+  标题2 { 颜色: 深蓝; 字体大小: 17像素; 边距: 22像素 0 8像素; }
+  段 { 颜色: 深红; 边距: 4像素 0 8像素; }
+
+  块.卡片 {
+    宽度: 240像素;
+    高度: 90像素;
+    背景色: 蓝;
+    圆角: 10像素;
+  }
+
+  块.展示 { 背景色: 白; 边框: 1像素 实线 银灰; 圆角: 10像素; 内边距: 12像素 14像素; }
+  块.自检 { 背景色: 白; 边框: 1像素 实线 银灰; 圆角: 10像素; 内边距: 12像素 14像素; }
+  .通过 { 颜色: 深绿; }
+  .失败 { 颜色: 鲜红; }
+  #自检结果 ul { 边距: 6像素 0 0 20像素; }
+  #自检结果 li { 边距: 2像素 0; 字体大小: 13像素; }
+</style>
+</head>
+<body>
+
+<标题1>中文 CSSOM 读写</标题1>
+<段 类名="说明">样式表里的中文属性名会被规范化，计算值按中文序列化输出（如「240像素」「红绿蓝(0, 0, 255)」）。</段>
+
+<标题2>元素</标题2>
+<块 标识="卡片" 类名="卡片">卡片（宽度 240像素 / 背景 蓝）</块>
+<块 标识="插入目标" 类名="插入">insertRule 目标</块>
+
+<标题2>自检</标题2>
+<块 标识="自检结果" 类名="自检">检查中…</块>
+
+<script src="check.js"></script>
+<script>
+  const 查询 = function (标识) { return document.getElementById(标识); };
+  const 样式表 = document.styleSheets[0];
+  const 卡片 = 查询('卡片');
+  const 初始规则数 = 样式表.cssRules.length;
+  let 卡片规则 = null;
+  for (const 规则 of 样式表.cssRules) {
+    if (规则.selectorText === 'div.卡片') {
+      卡片规则 = 规则;
+    }
+  }
+
+  检查('找到卡片规则', 卡片规则 !== null, true);
+  检查('计算宽度（中文序列化）', getComputedStyle(卡片).width, '240像素');
+  检查('计算高度（中文序列化）', getComputedStyle(卡片).height, '90像素');
+  检查('计算背景色（中文序列化）', getComputedStyle(卡片).backgroundColor, '红绿蓝(0, 0, 255)');
+  检查('规则文本保留中文值', 卡片规则.cssText.indexOf('width: 240像素') >= 0, true);
+  检查('按中文属性名取声明值', 卡片规则.style.getPropertyValue('宽度'), '240像素');
+  检查('按英文属性名取声明值', 卡片规则.style.getPropertyValue('width'), '240像素');
+
+  卡片.style.setProperty('高度', '66像素');
+  检查('setProperty 中文属性', 卡片.style.height, '66像素');
+  检查('getPropertyValue 中文属性', 卡片.style.getPropertyValue('高度'), '66像素');
+  卡片.style.设置属性々_指定('宽度', '250像素');
+  检查('设置属性々_指定', 卡片.style.width, '250像素');
+  检查('内联样式长度（长度）', 卡片.style.长度, 2);
+  卡片.style.setProperty('背景色', '翠绿');
+  检查('setProperty 中文值（内联序列化为英文关键字）', 卡片.style.backgroundColor, 'springgreen');
+  检查('内联背景色生效', getComputedStyle(卡片).backgroundColor, '红绿蓝(0, 255, 127)');
+
+  const 索引 = 样式表.insertRule('块.插入 { 宽度: 90像素; 背景色: 红; }', 样式表.cssRules.length);
+  检查('insertRule 返回索引', 索引, 初始规则数);
+  检查('insertRule 后规则数', 样式表.cssRules.length, 初始规则数 + 1);
+  检查('insertRule 中文选择器生效', getComputedStyle(查询('插入目标')).width, '90像素');
+  样式表.deleteRule(索引);
+  检查('deleteRule 后规则数', 样式表.cssRules.length, 初始规则数);
+  检查('deleteRule 后宽度还原', getComputedStyle(查询('插入目标')).width !== '90像素', true);
+
+  检查('CSS.supports 中文属性', CSS.supports('宽度', '10像素'), true);
+  检查('CSS.supports 中文值', CSS.supports('颜色', '绛红'), true);
+
+  输出检查结果();
+</script>
+</body>
+</html>
