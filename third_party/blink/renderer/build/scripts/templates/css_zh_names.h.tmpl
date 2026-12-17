@@ -1,0 +1,44 @@
+{% from "templates/macros.tmpl" import license, source_files_for_generated_file %}
+{{ license() }}
+
+{{source_files_for_generated_file(template_file, input_files)}}
+
+#ifndef {{header_guard}}
+#define {{header_guard}}
+
+#include <cstddef>
+
+#include "third_party/blink/renderer/core/css/css_property_names.h"
+#include "third_party/blink/renderer/core/css_value_keywords.h"
+
+namespace blink {
+
+// 中文 CSS 属性名 → CSSPropertyID，zh_len 是 UTF-8 字节数。
+struct ZhCssPropertyEntry {
+  const char8_t* zh;
+  std::size_t zh_len;
+  CSSPropertyID id;
+};
+
+inline constexpr ZhCssPropertyEntry kZhCssPropertyTable[] = {
+{% for e in css_properties %}
+  {u8"{{e.zh}}", {{e.zh_len}}, CSSPropertyID::{{e.id}}},
+{% endfor %}
+};
+
+// 中文 CSS 值关键字 → CSSValueID，zh_len 是 UTF-8 字节数。
+struct ZhCssValueEntry {
+  const char8_t* zh;
+  std::size_t zh_len;
+  CSSValueID id;
+};
+
+inline constexpr ZhCssValueEntry kZhCssValueTable[] = {
+{% for e in css_values %}
+  {u8"{{e.zh}}", {{e.zh_len}}, CSSValueID::{{e.id}}},
+{% endfor %}
+};
+
+}  // namespace blink
+
+#endif  // {{header_guard}}

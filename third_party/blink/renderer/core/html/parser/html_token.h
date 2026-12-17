@@ -28,6 +28,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <iterator>
 #include <memory>
 #include <string_view>
 #include <utility>
@@ -40,6 +41,7 @@
 #include "third_party/blink/renderer/core/dom/attribute.h"
 #include "third_party/blink/renderer/core/html/parser/html_parser_idioms.h"
 #include "third_party/blink/renderer/core/html/parser/literal_buffer.h"
+#include "third_party/blink/renderer/core/zh_names.h"
 #include "third_party/blink/renderer/platform/wtf/forward.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
 
@@ -63,216 +65,35 @@ struct DoctypeData {
   bool force_quirks_;
 };
 
-// 中文标签名 → 标准英文标签名。HTML 解析器与 CSS 类型选择器共用此单表，
-// 避免双表漂移。含 HTML 标签 + SVG/MathML 内容标签。
-struct ZhTagEntry {
-  const char16_t* zh;
-  size_t zh_len;
-  const char* en;
-};
-inline constexpr ZhTagEntry kZhTagTable[] = {
-{u"列", 1, "col"},
-        {u"块", 1, "div"},
-        {u"段", 1, "p"},
-        {u"行", 1, "tr"},
-        {u"上标", 2, "sup"},
-        {u"下标", 2, "sub"},
-        {u"主体", 2, "body"},
-        {u"主要", 2, "main"},
-        {u"代码", 2, "code"},
-        {u"内框", 2, "iframe"},
-        {u"列组", 2, "colgroup"},
-        {u"删除", 2, "del"},
-        {u"区块", 2, "section"},
-        {u"区域", 2, "area"},
-        {u"原样", 2, "pre"},
-        {u"参数", 2, "param"},
-        {u"变量", 2, "var"},
-        {u"图形", 2, "figure"},
-        {u"图片", 2, "picture"},
-        {u"地图", 2, "map"},
-        {u"地址", 2, "address"},
-        {u"基址", 2, "base"},
-        {u"页头区块", 4, "header"},
-        {u"对象", 2, "object"},
-        {u"导航", 2, "nav"},
-        {u"小字", 2, "small"},
-        {u"嵌入", 2, "embed"},
-        {u"引用", 2, "cite"},
-        {u"强调", 2, "em"},
-        {u"拼音", 2, "rt"},
-        {u"按钮", 2, "button"},
-        {u"换行", 2, "br"},
-        {u"描述", 2, "dl"},
-        {u"插入", 2, "ins"},
-        {u"插槽", 2, "slot"},
-        {u"摘要", 2, "summary"},
-        {u"数学", 2, "math"},
-        {u"数据", 2, "data"},
-        {u"斜体", 2, "i"},
-        {u"无序", 2, "ul"},
-        {u"时间", 2, "time"},
-        {u"有序", 2, "ol"},
-        {u"术语", 2, "dt"},
-        {u"条目", 2, "li"},
-        {u"来源", 2, "source"},
-        {u"标签", 2, "label"},
-        {u"标题", 2, "title"},
-        {u"样式", 2, "style"},
-        {u"样本", 2, "samp"},
-        {u"模板", 2, "template"},
-        {u"注音", 2, "ruby"},
-        {u"画布", 2, "canvas"},
-        {u"突出", 2, "mark"},
-        {u"粗体", 2, "b"},
-        {u"缩写", 2, "abbr"},
-        {u"网页", 2, "html"},
-        {u"脚本", 2, "script"},
-        {u"范围", 2, "span"},
-        {u"菜单", 2, "menu"},
-        {u"表体", 2, "tbody"},
-        {u"表单", 2, "form"},
-        {u"表头", 2, "thead"},
-        {u"表尾", 2, "tfoot"},
-        {u"表格", 2, "table"},
-        {u"视频", 2, "video"},
-        {u"详情", 2, "details"},
-        {u"详解", 2, "dd"},
-        {u"轨道", 2, "track"},
-        {u"输入", 2, "input"},
-        {u"输出", 2, "output"},
-        {u"选项", 2, "option"},
-        {u"重要", 2, "strong"},
-        {u"键盘", 2, "kbd"},
-        {u"音频", 2, "audio"},
-        {u"页头", 2, "head"},
-        {u"页尾", 2, "footer"},
-        {u"下划线", 3, "u"},
-        {u"代脚本", 3, "noscript"},
-        {u"传送门", 3, "portal"},
-        {u"元数据", 3, "meta"},
-        {u"矢量图", 3, "svg"},
-        {u"删除线", 3, "s"},
-        {u"单元格", 3, "td"},
-        {u"对话框", 3, "dialog"},
-        {u"控件组", 3, "fieldset"},
-        {u"文本域", 3, "textarea"},
-        {u"标题1", 3, "h1"},
-        {u"标题2", 3, "h2"},
-        {u"标题3", 3, "h3"},
-        {u"标题4", 3, "h4"},
-        {u"标题5", 3, "h5"},
-        {u"标题6", 3, "h6"},
-        {u"水平线", 3, "hr"},
-        {u"短引文", 3, "q"},
-        {u"组标题", 3, "legend"},
-        {u"计量表", 3, "meter"},
-        {u"超链接", 3, "a"},
-        {u"软换行", 3, "wbr"},
-        {u"进度条", 3, "progress"},
-        {u"选择框", 3, "select"},
-        {u"选项组", 3, "optgroup"},
-        {u"长引文", 3, "blockquote"},
-        {u"内容区域", 4, "article"},
-        {u"双向重载", 4, "bdo"},
-        {u"双向隔离", 4, "bdi"},
-        {u"图形标题", 4, "figcaption"},
-        {u"头单元格", 4, "th"},
-        {u"数据列表", 4, "datalist"},
-        {u"注音备注", 4, "rp"},
-        {u"注音文本", 4, "rb"},
-        {u"注音语义", 4, "rtc"},
-        {u"表格标题", 4, "caption"},
-        {u"附加区域", 4, "aside"},
-        // ---- SVG/MathML 内容标签（映射到标准英文标签，元素工厂按英文名创建正确类型）----
-        {u"圆", 1, "circle"},
-        {u"线", 1, "line"},
-        {u"组", 1, "g"},
-        {u"无", 1, "none"},
-        {u"根", 1, "mroot"},
-        {u"椭圆", 2, "ellipse"},
-        {u"矩形", 2, "rect"},
-        {u"折线", 2, "polyline"},
-        {u"路径", 2, "path"},
-        {u"文本", 2, "text"},
-        {u"图像", 2, "image"},
-        {u"定义", 2, "defs"},
-        {u"使用", 2, "use"},
-        {u"裁剪", 2, "clipPath"},
-        {u"遮罩", 2, "mask"},
-        {u"图案", 2, "pattern"},
-        {u"停止", 2, "stop"},
-        {u"动画", 2, "animate"},
-        {u"设置", 2, "set"},
-        {u"滤镜", 2, "filter"},
-        {u"模糊", 2, "feGaussianBlur"},
-        {u"混合", 2, "feBlend"},
-        {u"偏移", 2, "feOffset"},
-        {u"合并", 2, "feMerge"},
-        {u"平铺", 2, "feTile"},
-        {u"洪水", 2, "feFlood"},
-        {u"符号", 2, "symbol"},
-        {u"切换", 2, "switch"},
-        {u"视图", 2, "view"},
-        {u"位移", 2, "feDisplacementMap"},
-        {u"分数", 2, "mfrac"},
-        {u"数字", 2, "mn"},
-        {u"错误", 2, "merror"},
-        {u"字形", 2, "mglyph"},
-        {u"占位", 2, "mphantom"},
-        {u"行组", 2, "mrow"},
-        {u"字符串", 2, "ms"},
-        {u"空间", 2, "mspace"},
-        {u"上盖", 2, "mover"},
-        {u"下盖", 2, "munder"},
-        {u"语义", 2, "semantics"},
-        {u"动作", 2, "maction"},
-        {u"注解", 2, "annotation"},
-        {u"多边形", 3, "polygon"},
-        {u"平方根", 3, "msqrt"},
-        {u"上下标", 3, "msubsup"},
-        {u"多脚本", 3, "mmultiscripts"},
-        {u"前脚本", 3, "mprescripts"},
-        {u"标识符", 3, "mi"},
-        {u"运算符", 3, "mo"},
-        {u"内边距", 3, "mpadded"},
-        {u"上下盖", 3, "munderover"},
-        {u"线性渐变", 4, "linearGradient"},
-        {u"径向渐变", 4, "radialGradient"},
-        {u"变换动画", 4, "animateTransform"},
-        {u"运动动画", 4, "animateMotion"},
-        {u"合并节点", 4, "feMergeNode"},
-        {u"颜色矩阵", 4, "feColorMatrix"},
-        {u"漫射光照", 4, "feDiffuseLighting"},
-        {u"镜面光照", 4, "feSpecularLighting"},
-        {u"图像滤镜", 4, "feImage"},
-        {u"对齐标记", 4, "malignmark"},
-        {u"位图", 2, "img"},
-        {u"外链", 2, "link"},
-        {u"定义术语", 4, "dfn"},
-        {u"标题组", 3, "hgroup"},
-        {u"搜索", 2, "search"},
-        {u"文本跨度", 4, "tspan"},
-        {u"文本路径", 4, "textPath"},
-        {u"标记", 2, "marker"},
-        {u"外来对象", 4, "foreignObject"},
-        {u"运动路径", 4, "mpath"},
-        {u"噪点", 2, "feTurbulence"},
-        {u"投影", 2, "feDropShadow"},
-        {u"合成", 2, "feComposite"},
-        {u"形态", 2, "feMorphology"},
-        {u"卷积矩阵", 4, "feConvolveMatrix"},
-        {u"分量转移", 4, "feComponentTransfer"},
-        {u"远光", 2, "feDistantLight"},
-        {u"点光", 2, "fePointLight"},
-        {u"聚光", 2, "feSpotLight"},
-        {u"函数α", 3, "feFuncA"},
-        {u"函数蓝", 3, "feFuncB"},
-        {u"函数绿", 3, "feFuncG"},
-        {u"函数红", 3, "feFuncR"},
-        {u"文档元数据", 5, "metadata"},
-        {u"xml注解", 5, "annotation-xml"},
-};
+
+// Converts a Chinese tag name to its ASCII equivalent, reusing the same table
+// as the tokenizer and CSS type selectors. Returns `name` unchanged when the
+// name has no mapping.
+inline AtomicString ConvertChineseTagName(const AtomicString& name) {
+  if (name.IsNull() || name.Is8Bit()) {
+    return name;
+  }
+  base::span<const UChar> data = name.Span16();
+  const unsigned length = name.length();
+  // Selector spelling of 注音备注 ("rp"); the static table uses the 备注 form.
+  constexpr char16_t kRubyFallback[] = u"注音备选";
+  if (length == std::size(kRubyFallback) &&
+      std::ranges::equal(data, kRubyFallback)) {
+    return AtomicString("rp");
+  }
+  for (const auto& entry : kZhTagTable) {
+    if (entry.zh_len != length) {
+      continue;
+    }
+    // SAFETY: `data` holds `length` code units, and each `entry.zh` is a
+    // literal of exactly `entry.zh_len == length` code units.
+    if (std::ranges::equal(
+            data, UNSAFE_BUFFERS(base::span(entry.zh, entry.zh_len)))) {
+      return AtomicString(entry.en);
+    }
+  }
+  return name;
+}
 
 enum class DOMPartTokenType {
   kChildNodePartStart,

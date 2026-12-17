@@ -1010,6 +1010,30 @@ process_json5_files("make_core_generated_element_type_enum") {
   outputs = [ "$blink_core_output_dir/element_type_enum.h" ]
 }
 
+process_json5_files("make_core_generated_zh_names") {
+  script = "../build/scripts/make_zh_names.py"
+
+  in_files = [
+    "css/css_properties.json5",
+    "css/css_value_keywords.json5",
+    "html/html_attribute_names.json5",
+    "html/html_tag_names.json5",
+    "mathml/mathml_attribute_names.json5",
+    "mathml/mathml_tag_names.json5",
+    "svg/svg_attribute_names.json5",
+    "svg/svg_tag_names.json5",
+    "xml/xmlns_attribute_names.json5",
+  ]
+  other_inputs = [
+    "../build/scripts/templates/css_zh_names.h.tmpl",
+    "../build/scripts/templates/zh_names.h.tmpl",
+  ]
+  outputs = [
+    "$blink_core_output_dir/zh_names.h",
+    "$blink_core_output_dir/css/css_zh_names.h",
+  ]
+}
+
 process_json5_files("make_core_generated_html_element_type_helpers") {
   script = "../build/scripts/make_element_type_helpers.py"
 
@@ -1413,6 +1437,7 @@ targets_generating_sources = [
   ":make_core_generated_xlink_names",
   ":make_core_generated_xml_names",
   ":make_core_generated_xml_ns_names",
+  ":make_core_generated_zh_names",
 ]
 
 group("all_generators") {

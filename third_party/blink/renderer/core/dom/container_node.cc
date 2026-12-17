@@ -67,6 +67,7 @@
 #include "third_party/blink/renderer/core/html/html_document.h"
 #include "third_party/blink/renderer/core/html/html_frame_owner_element.h"
 #include "third_party/blink/renderer/core/html/html_stream.h"
+#include "third_party/blink/renderer/core/html/parser/html_token.h"
 #include "third_party/blink/renderer/core/html/html_tag_collection.h"
 #include "third_party/blink/renderer/core/html/html_template_element.h"
 #include "third_party/blink/renderer/core/html/parser/fragment_parser.h"
@@ -1792,20 +1793,22 @@ HTMLCollection* ContainerNode::getElementsByTagName(
     const AtomicString& qualified_name) {
   DCHECK(!qualified_name.IsNull());
 
+  // Chinese tag aliases (e.g. 块 → div) apply here just as in markup.
+  const AtomicString tag_name = ConvertChineseTagName(qualified_name);
   if (IsA<HTMLDocument>(GetDocument())) {
     return EnsureCachedCollection<HTMLTagCollection>(kHTMLTagCollectionType,
-                                                     qualified_name);
+                                                     tag_name);
   }
-  return EnsureCachedCollection<TagCollection>(kTagCollectionType,
-                                               qualified_name);
+  return EnsureCachedCollection<TagCollection>(kTagCollectionType, tag_name);
 }
 
 HTMLCollection* ContainerNode::getElementsByTagNameNS(
     const AtomicString& namespace_uri,
     const AtomicString& local_name) {
+  const AtomicString tag_name = ConvertChineseTagName(local_name);
   return EnsureCachedCollection<TagCollectionNS>(
       kTagCollectionNSType, namespace_uri.empty() ? g_null_atom : namespace_uri,
-      local_name);
+      tag_name);
 }
 
 // Takes an AtomicString in argument because it is common for elements to share

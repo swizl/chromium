@@ -38,6 +38,7 @@
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/dom/attribute.h"
 #include "third_party/blink/renderer/core/html/parser/html_token.h"
+#include "third_party/blink/renderer/core/zh_names.h"
 #include "third_party/blink/renderer/core/html_element_attribute_name_lookup_trie.h"
 #include "third_party/blink/renderer/core/html_element_lookup_trie.h"
 #include "third_party/blink/renderer/core/html_names.h"
@@ -341,119 +342,6 @@ class CORE_EXPORT AtomicHTMLToken {
 };
 
 namespace {
-// 中文属性值/属性名 → 英文等价映射表（表驱动，UTF-16 字面量 + memcmp 内容比较；
-// 与 html_token.h 的 kZhTagTable 同风格，不用手写 if 嵌套）。
-struct ZhAttrEntry {
-  const char16_t* zh;
-  size_t zh_len;
-  const char* en;
-};
-
-// 中文属性值映射表（type/target/rel/loading/direction 等值）。
-constexpr ZhAttrEntry kZhAttrValueTable[] = {
-    // type 值
-    {u"文本", 2, "text"},      // 文本
-    {u"密码", 2, "password"},  // 密码
-    {u"提交", 2, "submit"},    // 提交
-    {u"重置", 2, "reset"},     // 重置
-    {u"按钮", 2, "button"},    // 按钮
-    {u"文件", 2, "file"},      // 文件
-    {u"隐藏", 2, "hidden"},    // 隐藏
-    {u"日期", 2, "date"},      // 日期
-    {u"邮箱", 2, "email"},     // 邮箱
-    {u"数字", 2, "number"},    // 数字
-    {u"范围", 2, "range"},     // 范围
-    {u"搜索", 2, "search"},    // 搜索
-    {u"电话", 2, "tel"},       // 电话
-    {u"链接", 2, "url"},       // 链接
-    {u"颜色", 2, "color"},     // 颜色
-    // target 值
-    {u"空白", 2, "_blank"},    // 空白
-    {u"自身", 2, "_self"},     // 自身
-    {u"父级", 2, "_parent"},   // 父级
-    {u"顶级", 2, "_top"},      // 顶级
-    // rel 值
-    {u"图标", 2, "icon"},      // 图标
-    // loading 值
-    {u"急切", 2, "eager"},     // 急切
-    // 自动
-    // 预取（原 length==3 分支笔误，实际 2 字）
-    {u"预取", 2, "prefetch"},  // 预取
-    // 匿名（原 length==4 分支笔误，实际 2 字）
-    {u"匿名", 2, "anonymous"},  // 匿名
-    // type 值（3 字）
-    {u"复选框", 3, "checkbox"},  // 复选框
-    {u"单选框", 3, "radio"},     // 单选框
-    // rel 值（3 字）
-    {u"样式表", 3, "stylesheet"},  // 样式表
-    {u"预加载", 3, "preload"},     // 预加载
-    {u"无跟随", 3, "nofollow"},    // 无跟随
-    // loading 值（3 字）
-    {u"懒加载", 3, "lazy"},  // 懒加载
-    // 方向（3 字）
-    {u"左到右", 3, "ltr"},   // 左到右
-    {u"右到左", 3, "rtl"},   // 右到左
-    // 自动（4 字）
-    {u"自动播放", 4, "autoplay"},   // 自动播放
-    {u"自动聚焦", 4, "autofocus"},  // 自动聚焦
-};
-
-// 中文属性名映射表。
-constexpr ZhAttrEntry kZhAttrNameTable[] = {
-    // length == 1
-    {u"名", 1, "name"},    // 名
-    {u"值", 1, "value"},   // 值
-    {u"链", 1, "href"},    // 链
-    // length == 2
-    {u"类型", 2, "type"},      // 类型
-    {u"类名", 2, "class"},     // 类名
-    {u"标识", 2, "id"},        // 标识
-    {u"样式", 2, "style"},     // 样式
-    {u"来源", 2, "src"},       // 来源
-    {u"标题", 2, "title"},     // 标题
-    {u"宽度", 2, "width"},     // 宽度
-    {u"高度", 2, "height"},    // 高度
-    {u"边框", 2, "border"},    // 边框
-    {u"对齐", 2, "align"},     // 对齐
-    {u"角色", 2, "role"},      // 角色
-    {u"媒体", 2, "media"},     // 媒体
-    {u"目标", 2, "target"},    // 目标
-    {u"加载", 2, "loading"},   // 加载
-    {u"关系", 2, "rel"},       // 关系
-    {u"方向", 2, "dir"},       // 方向
-    {u"只读", 2, "readonly"},  // 只读
-    {u"禁用", 2, "disabled"},  // 禁用
-    {u"选中", 2, "checked"},   // 选中
-    {u"语言", 2, "lang"},      // 语言
-    {u"半径", 2, "r"},         // 半径 (SVG)
-    {u"填充", 2, "fill"},      // 填充 (SVG)
-    {u"描边", 2, "stroke"},    // 描边 (SVG)
-    // length == 3
-    {u"替代文", 3, "alt"},          // 替代文(本)
-    {u"字符集", 3, "charset"},      // 字符集
-    {u"数据列", 3, "list"},         // 数据列(表)
-    {u"最大值", 3, "max"},          // 最大值
-    {u"最小值", 3, "min"},          // 最小值
-    {u"占位符", 3, "placeholder"},  // 占位符
-    {u"横坐标", 3, "x"},            // 横坐标 (SVG)
-    {u"纵坐标", 3, "y"},            // 纵坐标 (SVG)
-    // length == 4
-    {u"自动播放", 4, "autoplay"},      // 自动播放
-    {u"微调控件", 4, "controls"},      // 微调控件
-    {u"日期时间", 4, "datetime"},      // 日期时间
-    {u"名称空间", 4, "xmlns"},         // 名称空间
-    {u"描边宽度", 4, "stroke-width"},  // 描边宽度 (SVG)
-    {u"跨列", 2, "colspan"},          // 跨列 (表格)
-    {u"跨行", 2, "rowspan"},          // 跨行 (表格)
-    {u"必填", 2, "required"},         // 必填 (表单)
-    {u"多选", 2, "multiple"},         // 多选 (表单)
-    {u"内容", 2, "content"},          // 内容 (meta)
-    {u"自动补全", 4, "autocomplete"}, // 自动补全 (表单)
-    // length == 5
-    {u"中心横坐标", 5, "cx"},         // 中心横坐标 (SVG)
-    {u"中心纵坐标", 5, "cy"},         // 中心纵坐标 (SVG)
-};
-
 // 表驱动查找：data（UTF-16 码元）与条目 UTF-16 字面量内容相等 → 返回英文；否则 nullptr。
 inline const char* LookupZhAttr(base::span<const ZhAttrEntry> table,
                                 const UChar* data, unsigned length) {
@@ -476,15 +364,46 @@ inline const char* LookupZhAttr(base::span<const ZhAttrEntry> table,
 }  // namespace
 
 // Convert Chinese attribute value to English equivalent.
-// Returns nullptr if not a Chinese value. Empty string means boolean attribute.
-inline const char* ConvertChineseAttributeValue(const UChar* data, unsigned length) {
-  return LookupZhAttr(kZhAttrValueTable, data, length);
+// Returns nullptr if not a Chinese value. Whether the conversion is allowed is
+// decided by HasTranslatedChineseValue() on the attribute name.
+inline const char* ConvertChineseAttributeValue(const UChar* data,
+                                                unsigned length) {
+  if (length == 0) {
+    return nullptr;
+  }
+  for (const ZhAttrValueEntry& entry : kZhAttrValueTable) {
+    if (entry.zh_len != length) {
+      continue;
+    }
+    // SAFETY: `data` holds `length` UTF-16 code units, and each `entry.zh`
+    // is a string literal of `entry.zh_len == length` code units.
+    if (std::ranges::equal(UNSAFE_BUFFERS(base::span(data, length)),
+                           UNSAFE_BUFFERS(base::span(entry.zh, length)))) {
+      return entry.en;
+    }
+  }
+  return nullptr;
+}
+
+// Returns true when Chinese values of `name` are covered by the value table.
+// The table only describes enumerated attributes; translating values of every
+// attribute would corrupt user data such as id="复选框" (which would otherwise
+// become id="checkbox").
+inline bool HasTranslatedChineseValue(const QualifiedName& name) {
+  const AtomicString& local_name = name.LocalName();
+  for (const char* attr : kZhChineseValueAttrTable) {
+    if (local_name == AtomicString(attr)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // Convert Chinese attribute name to English equivalent.
-// Returns empty string if not a Chinese attribute name.
+// Returns nullptr if not a Chinese attribute name.
 // Input is the raw UChar buffer from the HTML token.
-inline const char* ConvertChineseAttributeName(const UChar* data, unsigned length) {
+inline const char* ConvertChineseAttributeName(const UChar* data,
+                                               unsigned length) {
   return LookupZhAttr(kZhAttrNameTable, data, length);
 }
 
@@ -519,7 +438,8 @@ void AtomicHTMLToken::InitializeAttributes(
     QualifiedName name = g_null_name;
     if (name_has_non_ascii) {
       attr_name = attribute.GetName();
-      const char* mapped_name = ConvertChineseAttributeName(name_data, name_len);
+      const char* mapped_name =
+          ConvertChineseAttributeName(name_data, name_len);
       if (mapped_name) {
         attr_name = AtomicString(mapped_name);
       }
@@ -560,8 +480,10 @@ void AtomicHTMLToken::InitializeAttributes(
     if (value.IsNull()) {
       value = g_empty_atom;
     }
-    // Convert Chinese attribute values to English.
-    if (!value.empty() && !value.Is8Bit()) {
+    // Convert Chinese attribute values to English, but only for the
+    // enumerated attributes the value table describes.
+    if (!value.empty() && !value.Is8Bit() &&
+        HasTranslatedChineseValue(name)) {
       const auto* val_data = value.Span16().data();
       unsigned val_len = value.length();
       const bool val_has_non_ascii = !std::ranges::all_of(

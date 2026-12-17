@@ -29,6 +29,7 @@
 #include "third_party/blink/renderer/core/execution_context/security_context.h"
 #include "third_party/blink/renderer/core/frame/deprecation/deprecation.h"
 #include "third_party/blink/renderer/core/html/forms/html_select_element.h"
+#include "third_party/blink/renderer/core/html/parser/atomic_html_token.h"
 #include "third_party/blink/renderer/core/html/parser/html_token.h"
 #include "third_party/blink/renderer/core/inspector/console_message.h"
 #include "third_party/blink/renderer/core/style/computed_style_constants.h"
@@ -1605,6 +1606,14 @@ bool CSSSelectorParser::ConsumeAttribute(CSSParserTokenStream& stream) {
   }
   if (attribute_name == CSSSelector::UniversalSelectorAtom()) {
     return false;
+  }
+  // Chinese attribute-name aliases (e.g. 标识 → id) apply in selectors just
+  // as they do in markup and the DOM.
+  if (!attribute_name.IsNull() && !attribute_name.Is8Bit()) {
+    if (const char* mapped = ConvertChineseAttributeName(
+            attribute_name.Span16().data(), attribute_name.length())) {
+      attribute_name = AtomicString(mapped);
+    }
   }
   stream.ConsumeWhitespace();
 

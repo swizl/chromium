@@ -1408,20 +1408,29 @@ class HTMLFastPathParser {
         return g_empty_atom;
       }
     }
-    // Convert Chinese attribute values to English.
-    if (!value.empty() && !value.Is8Bit()) {
-      const auto* val_data = value.Span16().data();
-      unsigned val_len = value.length();
-      const bool val_has_non_ascii = !std::ranges::all_of(
-          value.Span16(), [](UChar c) { return IsAscii(c); });
-      if (val_has_non_ascii) {
-        const char* mapped_val = ConvertChineseAttributeValue(val_data, val_len);
-        if (mapped_val) {
-          value = AtomicString(mapped_val);
-        }
-      }
-    }
     return value;
+  }
+
+  // Converts a Chinese attribute value in place, but only for the enumerated
+  // attributes described by the Chinese value table. Translating every value
+  // would corrupt user data such as id="复选框".
+  ALWAYS_INLINE void MaybeConvertChineseValue(const QualifiedName& name,
+                                              AtomicString* value) {
+    if (value->empty() || value->Is8Bit() ||
+        !HasTranslatedChineseValue(name)) {
+      return;
+    }
+    const auto* val_data = value->Span16().data();
+    unsigned val_len = value->length();
+    const bool val_has_non_ascii = !std::ranges::all_of(
+        value->Span16(), [](UChar c) { return IsAscii(c); });
+    if (!val_has_non_ascii) {
+      return;
+    }
+    const char* mapped_val = ConvertChineseAttributeValue(val_data, val_len);
+    if (mapped_val) {
+      *value = AtomicString(mapped_val);
+    }
   }
 
   // Appends the attribute `name_span`=`value_span` to `attribute_buffer_`. The
@@ -1459,9 +1468,11 @@ class HTMLFastPathParser {
               static_cast<unsigned>(attr_name.length()));
         }
         if (name == g_null_name) [[unlikely]] {
+          MaybeConvertChineseValue(QualifiedName(attr_name), &value);
           attribute_buffer_.emplace_back(QualifiedName(attr_name),
                                          std::move(value));
         } else {
+          MaybeConvertChineseValue(name, &value);
           attribute_buffer_.emplace_back(name, std::move(value));
         }
         return;
@@ -1471,9 +1482,11 @@ class HTMLFastPathParser {
     const QualifiedName& name = LookupHTMLAttributeName(
         name_span.data(), static_cast<unsigned>(name_span.size()));
     if (name == g_null_name) [[unlikely]] {
-      attribute_buffer_.emplace_back(LookupUnknownAttributeName(name_span),
-                                     std::move(value));
+      const QualifiedName& unknown_name = LookupUnknownAttributeName(name_span);
+      MaybeConvertChineseValue(unknown_name, &value);
+      attribute_buffer_.emplace_back(unknown_name, std::move(value));
     } else {
+      MaybeConvertChineseValue(name, &value);
       attribute_buffer_.emplace_back(name, std::move(value));
     }
   }

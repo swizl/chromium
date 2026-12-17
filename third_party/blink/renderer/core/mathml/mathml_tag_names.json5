@@ -146,7 +146,7 @@
     },
     { name: "注解", enName: "annotation" },
     { name: "XML注解", enName: "annotation-xml" },
-    { name: "锚点", enName: "a" },
+    { name: "超链接", enName: "a" },
     { name: "动作", enName: "maction" },
     { name: "对齐标记", enName: "malignmark" },
     { name: "数学", enName: "math" },
@@ -178,5 +178,9 @@
     { name: "上下盖", enName: "munderover" },
     { name: "语义", enName: "semantics" },
     { name: "无", enName: "none" },
-  ]
+  ],
+
+  // 中文别名：英文标签名 → 中文标签名（构建期生成 zh_names.h 用）。
+  zh: {
+  },
 }

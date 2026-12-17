@@ -1,0 +1,62 @@
+{% from "templates/macros.tmpl" import license, source_files_for_generated_file %}
+{{ license() }}
+
+{{source_files_for_generated_file(template_file, input_files)}}
+
+#ifndef {{header_guard}}
+#define {{header_guard}}
+
+#include <cstddef>
+
+namespace blink {
+
+// 中文标签名 → 英文标签名。
+struct ZhTagEntry {
+  const char16_t* zh;
+  std::size_t zh_len;
+  const char* en;
+};
+
+inline constexpr ZhTagEntry kZhTagTable[] = {
+{% for e in tags %}
+  {u"{{e.zh}}", {{e.zh_len}}, "{{e.en}}"},
+{% endfor %}
+};
+
+// 中文属性名 → 英文属性名。
+struct ZhAttrEntry {
+  const char16_t* zh;
+  std::size_t zh_len;
+  const char* en;
+};
+
+inline constexpr ZhAttrEntry kZhAttrNameTable[] = {
+{% for e in attrs %}
+  {u"{{e.zh}}", {{e.zh_len}}, "{{e.en}}"},
+{% endfor %}
+};
+
+// 中文属性值 → 英文属性值，仅在 attr 列出的属性上生效。
+struct ZhAttrValueEntry {
+  const char16_t* zh;
+  std::size_t zh_len;
+  const char* attr;
+  const char* en;
+};
+
+inline constexpr ZhAttrValueEntry kZhAttrValueTable[] = {
+{% for e in attr_values %}
+  {u"{{e.zh}}", {{e.zh_len}}, "{{e.attr}}", "{{e.en}}"},
+{% endfor %}
+};
+
+// 具有中文值别名的属性。
+inline constexpr const char* kZhChineseValueAttrTable[] = {
+{% for a in value_attrs %}
+  "{{a}}",
+{% endfor %}
+};
+
+}  // namespace blink
+
+#endif  // {{header_guard}}

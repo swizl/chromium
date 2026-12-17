@@ -283,6 +283,7 @@
 #include "third_party/blink/renderer/core/html/parser/html_document_parser.h"
 #include "third_party/blink/renderer/core/html/parser/html_document_parser_fastpath.h"
 #include "third_party/blink/renderer/core/html/parser/html_parser_idioms.h"
+#include "third_party/blink/renderer/core/html/parser/html_token.h"
 #include "third_party/blink/renderer/core/html/parser/text_resource_decoder.h"
 #include "third_party/blink/renderer/core/html/parser/text_resource_decoder_builder.h"
 #include "third_party/blink/renderer/core/html/plugin_document.h"
@@ -1414,6 +1415,8 @@ Element* Document::CreateRawElement(const QualifiedName& qname,
 // https://dom.spec.whatwg.org/#dom-document-createelement
 Element* Document::CreateElementForBinding(const AtomicString& name,
                                            ExceptionState& exception_state) {
+  // Chinese tag aliases (e.g. 块 → div) apply here just as in parsed markup.
+  const AtomicString mapped_name = ConvertChineseTagName(name);
   // Fast path: standard HTML tag names (e.g. "div", "span", "p", "a") are
   // guaranteed to be valid XML 1.0 Names, lowercase ASCII, and never match
   // autonomous custom elements (which require hyphens). Probing
@@ -1422,14 +1425,15 @@ Element* Document::CreateElementForBinding(const AtomicString& name,
   // without observable behavioral changes.
   if (IsA<HTMLDocument>(this) || IsXHTMLDocument()) {
     if (auto* element = HTMLElementFactory::Create(
-            name, *this, CreateElementFlags::ByCreateElement())) {
-      DCHECK(IsValidElementName(name));
-      DCHECK(!CustomElement::ShouldCreateCustomElement(ConvertLocalName(name)));
+            mapped_name, *this, CreateElementFlags::ByCreateElement())) {
+      DCHECK(IsValidElementName(mapped_name));
+      DCHECK(!CustomElement::ShouldCreateCustomElement(
+          ConvertLocalName(mapped_name)));
       return element;
     }
   }
 
-  if (!IsValidElementName(name)) {
+  if (!IsValidElementName(mapped_name)) {
     exception_state.ThrowDOMException(
         DOMExceptionCode::kInvalidCharacterError,
         StrCat({"The tag name provided ('", name, "') is not a valid name."}));
@@ -1439,7 +1443,7 @@ Element* Document::CreateElementForBinding(const AtomicString& name,
   if (IsXHTMLDocument() || IsA<HTMLDocument>(this)) {
     // 2. If the context object is an HTML document, let localName be
     // converted to ASCII lowercase.
-    AtomicString local_name = ConvertLocalName(name);
+    AtomicString local_name = ConvertLocalName(mapped_name);
     if (CustomElement::ShouldCreateCustomElement(local_name)) {
       return CustomElement::CreateCustomElement(
           *this,
@@ -1454,7 +1458,7 @@ Element* Document::CreateElementForBinding(const AtomicString& name,
                          html_names::xhtmlNamespaceURI);
     return MakeGarbageCollected<HTMLUnknownElement>(q_name, *this);
   }
-  return MakeGarbageCollected<Element>(QualifiedName(name), this);
+  return MakeGarbageCollected<Element>(QualifiedName(mapped_name), this);
 }
 
 std::pair<CustomElementRegistry*, AtomicString> FlattenCreateElementOptions(
@@ -1520,9 +1524,12 @@ Element* Document::CreateElementForBinding(
     return CreateElementForBinding(local_name, exception_state);
   }
 
+  // Chinese tag aliases (e.g. 块 → div) apply here just as in parsed markup.
+  const AtomicString mapped_name = ConvertChineseTagName(local_name);
+
   // 1. If localName does not match Name production, throw
   // InvalidCharacterError.
-  if (!IsValidElementName(local_name)) {
+  if (!IsValidElementName(mapped_name)) {
     exception_state.ThrowDOMException(
         DOMExceptionCode::kInvalidCharacterError,
         StrCat({"The tag name provided ('", local_name,
@@ -1531,7 +1538,7 @@ Element* Document::CreateElementForBinding(
   }
 
   // 2. localName converted to ASCII lowercase if this is an HTML document.
-  const AtomicString& converted_local_name = ConvertLocalName(local_name);
+  const AtomicString& converted_local_name = ConvertLocalName(mapped_name);
   QualifiedName q_name(g_null_atom, converted_local_name,
                        IsXHTMLDocument() || IsA<HTMLDocument>(this)
                            ? html_names::xhtmlNamespaceURI
@@ -1578,6 +1585,8 @@ static inline QualifiedName CreateQualifiedName(
 Element* Document::createElementNS(const AtomicString& namespace_uri,
                                    const AtomicString& qualified_name,
                                    ExceptionState& exception_state) {
+  // 中文标签名先映射为标准英文标签名，与 createElement 保持一致。
+  const AtomicString mapped_name = ConvertChineseTagName(qualified_name);
   // Fast path: prefix-less standard elements in known namespaces bypass
   // CreateQualifiedName parsing, prefix validation, and custom element checks.
   // Any qualified name containing a prefix with a colon will miss in the
@@ -1585,18 +1594,18 @@ Element* Document::createElementNS(const AtomicString& namespace_uri,
   // to the general path.
   Element* element = nullptr;
   if (namespace_uri == svg_names::kNamespaceURI) {
-    element = SVGElementFactory::Create(qualified_name, *this,
+    element = SVGElementFactory::Create(mapped_name, *this,
                                         CreateElementFlags::ByCreateElement());
   } else if (namespace_uri == html_names::xhtmlNamespaceURI) {
-    element = HTMLElementFactory::Create(qualified_name, *this,
+    element = HTMLElementFactory::Create(mapped_name, *this,
                                          CreateElementFlags::ByCreateElement());
   } else if (namespace_uri == mathml_names::kNamespaceURI) {
     element = MathMLElementFactory::Create(
-        qualified_name, *this, CreateElementFlags::ByCreateElement());
+        mapped_name, *this, CreateElementFlags::ByCreateElement());
   }
   if (element) {
     DCHECK_EQ(CreateQualifiedName(
-                  namespace_uri, qualified_name, exception_state,
+                  namespace_uri, mapped_name, exception_state,
                   Document::QualifiedNameParsingMode::kParsingElement),
               element->TagQName());
     DCHECK(!CustomElement::ShouldCreateCustomElement(element->TagQName()));
@@ -1605,7 +1614,7 @@ Element* Document::createElementNS(const AtomicString& namespace_uri,
   }
 
   QualifiedName q_name(
-      CreateQualifiedName(namespace_uri, qualified_name, exception_state,
+      CreateQualifiedName(namespace_uri, mapped_name, exception_state,
                           Document::QualifiedNameParsingMode::kParsingElement));
   if (q_name == QualifiedName::Null())
     return nullptr;
@@ -1625,9 +1634,12 @@ Element* Document::createElementNS(
     ExceptionState& exception_state) {
   DCHECK(string_or_options);
 
+  // 中文标签名先映射为标准英文标签名，与 createElement 保持一致。
+  const AtomicString mapped_name = ConvertChineseTagName(qualified_name);
+
   // 1. Validate and extract.
   QualifiedName q_name(
-      CreateQualifiedName(namespace_uri, qualified_name, exception_state,
+      CreateQualifiedName(namespace_uri, mapped_name, exception_state,
                           Document::QualifiedNameParsingMode::kParsingElement));
   if (q_name == QualifiedName::Null())
     return nullptr;

@@ -3674,7 +3674,8 @@ bool Element::toggleAttribute(const AtomicString& qualified_name,
   // 2. If the context object is in the HTML namespace and its node document is
   // an HTML document, then set qualifiedName to qualifiedName in ASCII
   // lowercase.
-  AtomicString normalized_name = NormalizeChineseAttributeName(qualified_name);
+  AtomicString normalized_name =
+      NormalizeChineseAttributeName(qualified_name);
   AtomicString lowercase_name = LowercaseIfNecessary(normalized_name);
   AtomicStringTable::WeakResult hint(lowercase_name.Impl());
   // 3. Let attribute be the first attribute in the context object’s attribute
@@ -3715,7 +3716,8 @@ bool Element::toggleAttribute(const AtomicString& qualified_name,
   // 2. If the context object is in the HTML namespace and its node document is
   // an HTML document, then set qualifiedName to qualifiedName in ASCII
   // lowercase.
-  AtomicString normalized_name = NormalizeChineseAttributeName(qualified_name);
+  AtomicString normalized_name =
+      NormalizeChineseAttributeName(qualified_name);
   AtomicString lowercase_name = LowercaseIfNecessary(normalized_name);
   AtomicStringTable::WeakResult hint(lowercase_name.Impl());
   // 3. Let attribute be the first attribute in the context object’s attribute
